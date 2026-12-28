@@ -1,6 +1,6 @@
 # Testing
 
-`make test ROM=dump.ic2` runs 31 checks on the desktop. The emulator is Azahar 2127.1.1. The console is a New 3DS, on which earlier
+`make test ROM=dump.ic2` runs 32 checks on the desktop. The emulator is Azahar 2127.1.1. The console is a New 3DS, on which earlier
 builds "ran really well"; nothing was measured there. **No Old 3DS has been tried.**
 
 | Area | Desktop | Emulator | New 3DS |
@@ -17,6 +17,7 @@ builds "ran really well"; nothing was measured there. **No Old 3DS has been trie
 | Pause menu, settings, guide, drink background, menu sounds | | works | not reported |
 | Date and time in the corners | right scenes, right dates | works in 3DS mode | not tested |
 | Sound | output generated | same samples as the desktop, no gaps | heard, not compared with a toy |
-| Speed | | full speed, see [PERFORMANCE](PERFORMANCE.md) | good, not measured |
+| Smooth setting | piecewise result equals a full redo | works, kept after a restart | not tested |
+| Speed | | full speed before smoothing was added, see [PERFORMANCE](PERFORMANCE.md) | good before smoothing was added, not measured |
 
 The port has not been compared side by side with a real toy. What is inferred about the hardware is listed in [HARDWARE](HARDWARE.md).

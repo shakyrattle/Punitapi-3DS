@@ -83,7 +83,7 @@ What was checked, and where, is in [docs/TESTING.md](docs/TESTING.md).
 | [ENGLISH](docs/ENGLISH.md) | how the translation is made |
 | [HARDWARE](docs/HARDWARE.md) | the toy's chip and what was learned about it |
 | [FORMATS](docs/FORMATS.md) | graphics, sound and save formats in the dump |
-| [PERFORMANCE](docs/PERFORMANCE.md) | speed, and how to measure it |
+| [PERFORMANCE](docs/PERFORMANCE.md) | speed, measured in an emulator |
 | [TESTING](docs/TESTING.md) | what has been tested |
 | [DEVLOG](docs/DEVLOG.md) | how the port came about |
 

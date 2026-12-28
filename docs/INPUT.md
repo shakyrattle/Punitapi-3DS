@@ -16,8 +16,8 @@ lid swings left and right and can be pushed down. All are lines on port B, found
 | Straw, left / right | PB1 `0x02`, PB2 `0x04` | L or ZL / R or ZR; D-pad and Circle Pad left/right in straw scenes | L or ZL / R or ZR; Circle Pad left/right |
 
 START, or Menu on the touch screen, opens the pause menu; ? opens the guide. Menus work by touch or with the D-pad, A and B; START
-closes them. Settings: language, 3DS mode or original toy, picture size, background, speed information. All but the last are kept on the
-SD card. SELECT changes the picture size at any time, L+R+SELECT shows performance figures.
+closes them. Settings: language, 3DS mode or original toy, picture size, background, smoothing of the large picture (on unless
+switched off). All are kept on the SD card. SELECT changes the picture size at any time.
 
 ## Touch screen
 

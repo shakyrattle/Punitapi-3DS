@@ -30,6 +30,10 @@ int main(int c,char **v){
         if(!strncmp(a,"goto",4)){ M.ram[M.ram[0x1180]+4]=strtol(a+4,0,16); continue; } // the game's own scene change, safe from the home screen
         if(!strncmp(a,"clip",4)){ static s16 o[8192]; int rate=0; size_t n=spu_clip(atoi(a+4),o,8192,&rate); u64 h=14695981039346656037ull; for(size_t k=0;k<n*2;k++)h=(h^((u8*)o)[k])*1099511628211ull; printf("%zu at %d, %08x\n",n,rate,(u32)h); if(w)fwrite(o,2,n,w); continue; } // a menu sound; also written to -w
         if(!strcmp(a,"art")){ static u16 px[ART_COUNT*4096]; Box b; int ok=0; for(int k=0;k<ART_COUNT;k++)ok+=art_decode(k,px+k*4096,&b); u64 h=14695981039346656037ull; for(size_t k=0;k<sizeof px;k++)h=(h^((u8*)px)[k])*1099511628211ull; printf("%d of %d sprites, %08x\n",ok,ART_COUNT,(u32)h); if(w)fwrite(px,1,sizeof px,w); continue; } // the guide's sprites; also written to -w
+        if(!strncmp(a,"smooth",6)){ // smoothN: N ticks, smoothing each picture; what is done piece by piece must equal doing it all at once
+            static u16 A[65536],B[65536]; int bad=0; smooth_begin(g_lcd,true); smooth_rows(0,0,LCD_H/2,A);
+            for(int k=atoi(a+6);k>0;k--){ run(1,k%40<3?8:0); int at=smooth_begin(g_lcd,false); if(at){ smooth_rows(1,at,LCD_H/2,A); smooth_rows(0,0,at,A); } smooth_begin(g_lcd,true); smooth_rows(0,0,LCD_H/2,B); bad+=!!memcmp(A,B,sizeof A); }
+            u64 h=14695981039346656037ull; for(size_t k=0;k<sizeof A;k++)h=(h^((u8*)A)[k])*1099511628211ull; printf("smoothed: %d wrong, %08x\n",bad,(u32)h); continue; }
         if(!strcmp(a,"time")){ int m,d; u32 t; if(mods_time(&m,&d,&t))printf("%d/%d %u:%02u\n",m,d,t/3600,t/60%60); else puts("none"); continue; }
         if(!strcmp(a,"-pad")){ ctl=1; continue; } // K may then hold directions 100 left 200 right 400 up 800 down, straw 1000 left 2000 right
         if(!strcmp(a,"R")){ memset((u8*)rom+SAVE_OFFSET,0xff,SAVE_SIZE); gpl_reset(rom); continue; }

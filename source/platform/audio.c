@@ -5,7 +5,7 @@
 #define NBUF 6
 #define BUFLEN 1280          // one 32 Hz tick is 1098.6 frames
 #define PREFILL 2
-static ndspWaveBuf wb[NBUF]; static s16 *mem; static bool ok; static int cur; static u32 under; static ndspWaveBuf clip[CLIP_COUNT]; static int clip_rate[CLIP_COUNT]; static bool started;
+static ndspWaveBuf wb[NBUF]; static s16 *mem; static bool ok; static int cur; static ndspWaveBuf clip[CLIP_COUNT]; static int clip_rate[CLIP_COUNT];
 bool audio_init(void) {
     if (R_FAILED(ndspInit())) return false;   // needs sdmc:/3ds/dspfirm.cdc on real hardware
     mem=linearAlloc(NBUF*BUFLEN*4); if(!mem){ ndspExit(); return false; }
@@ -22,12 +22,12 @@ void audio_push(void) {
     static s16 junk[256];
     if (!ok) { while(spu_read(junk,128)); return; }
     int busy=0; for(int i=0;i<NBUF;i++) busy+=!is_free(i);
-    if (!busy) { if(started)under++; started=true;
+    if (!busy) {
         for(int i=0;i<PREFILL;i++){ memset((void*)wb[cur].data_vaddr,0,1098*4); queue(1098); } }
     while (spu_avail()) { if(!is_free(cur)){ while(spu_read(junk,128)); return; }
         size_t n=spu_read((s16*)wb[cur].data_vaddr,BUFLEN); queue(n); }
 }
-void audio_pause(bool on){ if(ok){ ndspChnSetPaused(0,on); if(on){ ndspChnWaveBufClear(0); for(int i=0;i<NBUF;i++)wb[i].status=NDSP_WBUF_DONE; started=false; } } }
+void audio_pause(bool on){ if(ok){ ndspChnSetPaused(0,on); if(on){ ndspChnWaveBufClear(0); for(int i=0;i<NBUF;i++)wb[i].status=NDSP_WBUF_DONE; } } }
 #define CLIP_MAX 8192
 void audio_load_clips(void){ // on a channel of their own
     if(!ok)return; ndspChnReset(1); ndspChnSetFormat(1,NDSP_FORMAT_MONO_PCM16); ndspChnSetInterp(1,NDSP_INTERP_LINEAR);
@@ -35,5 +35,4 @@ void audio_load_clips(void){ // on a channel of their own
 void audio_clip(int i){
     if(!ok||!clip[i].nsamples)return; float v=g_mods?1:(M.io[0xb81]&0x7f)/(float)TOY_VOLUME,mix[12]={v,v}; // the original toy's own volume setting counts
     ndspChnWaveBufClear(1); ndspChnSetRate(1,clip_rate[i]); ndspChnSetMix(1,mix); clip[i].status=NDSP_WBUF_FREE; ndspChnWaveBufAdd(1,&clip[i]); }
-u32 audio_underruns(void){ return under; }
 void audio_exit(void){ if(ok){ ndspChnWaveBufClear(0); ndspChnWaveBufClear(1); ndspExit(); linearFree(mem); for(int i=0;i<CLIP_COUNT;i++)if(clip[i].data_vaddr)linearFree((void*)clip[i].data_vaddr); ok=false; } }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 #include "ui.h"
-typedef struct { int mode; bool has_english, small, black, perf; } Options;
+typedef struct { int mode; bool has_english, small, black, smooth; } Options;
 enum { MENU_CONTINUE, MENU_EXIT, MENU_NEW, MENU_DUMP };       // what the player chose
 enum { PAGE_PAUSE, PAGE_SETTINGS, PAGE_START, PAGE_FIRST, PAGE_GUIDE, PAGE_TOPIC, PAGE_ERROR }; // PAGE_FIRST: the very first start
 // Shows the menu until the player leaves it. apply() is called after every change of a setting.

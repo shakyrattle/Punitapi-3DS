@@ -96,6 +96,10 @@ bool mods_liquid(int *x, int *level); // how far that drink has moved sideways a
 size_t gpl_state_size(void);
 bool gpl_state_load(const void *p, size_t n);
 size_t spu_read(s16 *stereo, size_t frames); // drain mixed audio
+// smooth.c: call smooth_begin with a new picture. It returns the row to split the work at, 0 if nothing changed. Then smooth_rows(0,0,split,..)
+// and smooth_rows(1,split,LCD_H/2,..), in any order or at once, write the 192x240 result to a 256x256 RGB565 texture.
+int smooth_begin(const u16 *pic, bool all); // all: also what has not changed
+void smooth_rows(int half, int from, int to, u16 *tex);
 // art.c: sprites of the game, for the guide. ART_FIND to ART_GEAR are the castle's own menu icons, ART_CARD the cards of the six small games.
 enum { ART_FIND, ART_SWAP, ART_BEAR, ART_CART, ART_MIX, ART_BOOK, ART_GEAR, ART_CARD, ART_GIRL=ART_CARD+6, ART_STALL, ART_BOOTH, ART_BIG,
     ART_TAPI=ART_BIG, ART_HAPPY, ART_SAD, ART_SHOCK, ART_CAT, ART_RABBIT, ART_PANDA, ART_BERRY, ART_BIRTHDAY, ART_MOON, ART_RAINBOW, ART_DEVIL, ART_SANTA, ART_STAR, ART_PEARL,
@@ -134,6 +138,6 @@ static inline void bus_write(u32 a, u16 v){
     if (a < GPL_RAM_WORDS) M.ram[a]=v;
     else if (a >= 0x7000 && a < 0x8000) io_write(a,v);
 }
-// optional time source; when set, time spent drawing and mixing is summed for the performance display
+// optional time source; when set, time spent drawing and mixing is summed for the SELFTEST build
 extern u64 (*g_clock)(void); extern u64 g_t_video, g_t_sound;
 

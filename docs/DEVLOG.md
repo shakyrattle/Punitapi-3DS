@@ -49,6 +49,10 @@ How the port came about, and the problems worth remembering. Addresses are the t
 * The guide shows the game's own sprites, also decoded from the dump at the start (`source/core/art.c`). Their addresses and palettes were read
   from the sprite table of the running game, which also showed that the extraction tool had the castle's icons in the wrong order.
 
+* Smoothing: plain blurring looked soft and one pass of edge smoothing still showed steps, so it is done twice and averaged down. The first,
+  slow version set the look; the fast one is compared with its pictures (mean difference about 2 of 255). Most time is saved by redoing only
+  the parts that changed and by leaving a corner as soon as it cannot be a stair step.
+
 ## Rare characters
 
 Checked by running the game at set times. Starting to stir while the clock shows :00 always gives Moon from 18:00 to 20:59, and otherwise the

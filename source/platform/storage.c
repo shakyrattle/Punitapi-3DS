@@ -48,8 +48,9 @@ static void flag(const char *name,const char *text,bool on){ char p[128]; if(on)
 void storage_set_mode(int mode){
     flag("original.txt","While this file exists, the game runs exactly like the original toy.\n",mode==MODE_ORIGINAL);
     flag("japanese.txt","While this file exists, 3DS mode keeps the original Japanese.\n",mode==MODE_JAPANESE); }
-void storage_get_display(bool *small,bool *black){ *small=there("small.txt"); *black=there("black.txt"); }
-void storage_set_display(bool small,bool black){ flag("small.txt","While this file exists, the game's picture is small.\n",small); flag("black.txt","While this file exists, the background is black.\n",black); }
+void storage_get_display(bool *small,bool *black,bool *smooth){ *small=there("small.txt"); *black=there("black.txt"); *smooth=!there("sharp.txt"); }
+void storage_set_display(bool small,bool black,bool smooth){ flag("small.txt","While this file exists, the game's picture is small.\n",small); flag("black.txt","While this file exists, the background is black.\n",black);
+    flag("sharp.txt","While this file exists, the game's picture is not smoothed.\n",!smooth); }
 bool storage_load_english(void){
     FILE *f=fopen("romfs:/english.bin","rb"); if(!f)return false; fseek(f,0,SEEK_END); long n=ftell(f); rewind(f);
     u8 *p=n>0?malloc(n):NULL; bool ok=p&&fread(p,1,n,f)==(size_t)n&&english_load(p,n); fclose(f); if(!ok)free(p); return ok; }

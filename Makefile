@@ -17,9 +17,6 @@ B       := build
 ARCH    := -march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS  := -O3 -g -Wall -Wno-misleading-indentation -mword-relocations -ffunction-sections -fomit-frame-pointer $(ARCH) -D__3DS__ -I$(CTRULIB)/include
 LDFLAGS := -specs=3dsx.specs -g $(ARCH) -Wl,--gc-sections,-Map,$(B)/$(NAME).map -L$(CTRULIB)/lib
-ifneq ($(PERF),)
-CFLAGS  += -DPERF_ON=1   # performance display and SD log on from the start
-endif
 ifneq ($(SELFTEST),)
 CFLAGS  += -DSELFTEST  # replays replay.bin from the SD folder and writes selftest.txt, see docs/PERFORMANCE.md
 endif

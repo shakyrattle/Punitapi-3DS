@@ -28,7 +28,24 @@ What made the difference, starting from 41 ms in busy scenes and 163 ms while sw
 
 `make test` checks that the fast CPU loop and the skipping give exactly the reference result.
 
-To measure on hardware, press L+R+SELECT while playing and let it run for a minute. Averages and maxima are added to
-`SD:/3ds/punitapi/perf.txt` every second. `make PERF=1` starts with the display on.
-`make SELFTEST=1` builds the replay test: it reads `replay.bin`, recorded with the desktop harness option `-rec`, and writes `selftest.txt`.
+## Smoothing
+
+The Smooth setting (`source/core/smooth.c`) comes on top of the figures above, only for the large picture and only where it changed.
+Measured in the same emulator, per picture:
+
+| Scene | Two cores (New 3DS) | One core (Old 3DS) |
+|---|---|---|
+| Little movement | 2-3 ms | 3-5 ms |
+| Much movement, average | 29 ms | 55 ms |
+| Worst picture | 34 ms | 62 ms |
+
+* A New 3DS shares the work with its spare core. Its clock is three times faster than the emulator's, so about 10 ms is expected in busy
+  scenes, next to a tick of about 8 ms. That is an estimate, not a measurement.
+* An Old 3DS cannot keep up in busy scenes: a tick and a picture take about 80 ms together. The app then skips pictures, and
+  after that slows the game down. Switching Smooth off avoids it.
+
+## Measuring
+
+`make SELFTEST=1` builds the replay test: it reads `replay.bin`, recorded with the desktop harness option `-rec`, and writes `selftest.txt`, with the
+times of the game and of the smoothing.
 Run `make clean` before and after such a build.
