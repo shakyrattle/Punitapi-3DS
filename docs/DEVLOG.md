@@ -36,9 +36,11 @@ How the port came about, and the problems worth remembering. Addresses are the t
 * Every word in the game is a picture. A recorder in the harness listed each sprite drawn during long automatic play, which gave the
   address of each word. See [ENGLISH](ENGLISH.md).
 * The top screen's background is the drink of the home screen, 26% darker. On that screen it follows the scroll registers of
-  background 0, so the waves meet; elsewhere it drifts and answers the straw.
+  background 0, so the waves meet; elsewhere it drifts and answers the straw. It must copy the scroll without smoothing: stirred fast, the drink moves
+  about 10 pixels per tick, and a smoothed copy fell half a wave behind and jumped.
 * Lettering on the bottom screen is dark on light, 6:1 contrast or better. White on pastel was only about 2:1.
-* The date and time stand in the top corners in every scene except home, which has its own big clock.
+* The date and time stand in the top corners whenever the home screen's big clock is not shown. Back switches
+  that one off and on: word `216` of the home screen's data.
 
 ## Rare characters
 

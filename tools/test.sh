@@ -61,7 +61,7 @@ row(){ y=45; while [ $y -lt 70 ]; do tail -c 61440 "$1" | tail -c +$((y*384+25))
 for t in "soon 100:3:3" "late 100:3:60" "still 60" "back 200:3:30 100:3:60"; do set -- "$1" $t; r="$1"; n=$2; shift 2; mkdir -p "$T/roll_$n"; "$H" "$r" -l "$T/drink.st" -mods -pad -o "$T/roll_$n" "$@" @p >/dev/null 2>&1; row "$T/roll_$n/0000_p.ppm" >"$T/$n.row"; set -- "$r"; done
 cmp -s "$T/soon.row" "$T/late.row" && cmp -s "$T/still.row" "$T/back.row" && ! cmp -s "$T/still.row" "$T/late.row" && echo "ok   the drink list rolls back by one" || { echo "FAIL drink list"; bad=1; }
 fi
-# the corner clock: hidden on the home screen, right elsewhere, and 29 February exists
-c=$("$H" "$1" -l "$T/home" -mods t36361500 40 time goto0b 40 time t06000420 40 time t00186340 3 time t36686340 3 time goto0a 60 time 2>/dev/null | tr '\n' ' ')
-[ "$c" = "none 12/28 17:05 2/29 0:07 1/1 23:59 12/31 23:59 none " ] && echo "ok   corner clock" || { echo "FAIL corner clock: $c"; bad=1; }
+# the corner clock: hidden while the home screen shows its own (Back switches that), right elsewhere, and 29 February exists
+c=$("$H" "$1" -l "$T/home" -mods t36361500 40 time goto0b 40 time t06000420 40 time t00186340 3 time t36686340 3 time goto0a 60 time 40:4 40 time 40:4 40 time 2>/dev/null | tr '\n' ' ')
+[ "$c" = "none 12/28 17:05 2/29 0:07 1/1 23:59 12/31 23:59 none 12/31 23:59 none " ] && echo "ok   corner clock" || { echo "FAIL corner clock: $c"; bad=1; }
 exit $bad

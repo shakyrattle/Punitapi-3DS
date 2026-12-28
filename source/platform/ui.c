@@ -57,10 +57,11 @@ static void wave(float base,float x0,float y0,float k,float scroll,u32 h){
         px=x; py=y; } }
 void liquid_draw(float x0,float y0,float k){
     static const u32 colour[6][4]={{0xffe662,0xffb441},{0xffd5e6,0xffacc5},{0xeecdff,0xde8bf6},{0xc5eeff,0x8bd5f6},{0xcdff73,0x83e652},{0xa4eeff,0xa4de62,0xfff6a4,0xff83cd}};
-    static float scroll,level,off,lift,speed,t; static u64 last; u64 now=svcGetSystemTick(); float dt=(float)(now-last)/SYSCLOCK_ARM11; last=now; if(dt>.1f)dt=.1f; t+=dt;
+    static float scroll,level,off,lift,speed,t; static bool with; static u64 last; u64 now=svcGetSystemTick(); float dt=(float)(now-last)/SYSCLOCK_ARM11; last=now; if(dt>.1f)dt=.1f; t+=dt;
     int gx,gy; const u32 *c=colour[mods_drink()]; float ease=expf(-5*dt);
-    if(mods_liquid(&gx,&gy)){ off=remainderf(scroll-gx,64)*ease; lift=(level-gy)*ease; scroll=gx+off; level=gy+lift; speed=0; }
-    else { static int was; int s=pad_straw(); if(s&&s!=was)speed+=30; was=s; if(speed>110)speed=110; speed*=expf(-.8f*dt); float want=speed*.11f; level+=(want-level)*(1-expf(-2*dt)); scroll=fmodf(scroll+(4+speed)*dt,64); }
+    if(mods_liquid(&gx,&gy)){ // exactly with the game's; only the difference found on arriving fades out
+        if(!with){ off=remainderf(scroll-gx,64); lift=level-gy; with=true; } off*=ease; lift*=ease; scroll=gx+off; level=gy+lift; speed=0; }
+    else { with=false; static int was; int s=pad_straw(); if(s&&s!=was)speed+=30; was=s; if(speed>110)speed=110; speed*=expf(-.8f*dt); float want=speed*.11f; level+=(want-level)*(1-expf(-2*dt)); scroll=fmodf(scroll+(4+speed)*dt,64); }
     u32 sky=C2D_Color32(((c[0]>>16&255)+510)/3*DARK,((c[0]>>8&255)+510)/3*DARK,((c[0]&255)+510)/3*DARK,255); C2D_DrawRectSolid(0,0,0,400,240,sky);
     for(int i=0;i<4&&c[i];i++)wave(28+i*38.4f-level,x0,y0,k,scroll,c[i]);
     for(int i=0;i<8;i++){ float v=14+i*5%11,y=250-fmodf(t*v+i*83,300),x=(i&1?316:14)+(i*37%70)+3*sinf(t+i); C2D_DrawCircleSolid(x,y,0,3+i%4,C2D_Color32(255,255,255,46)); }

@@ -52,6 +52,7 @@ bool english_set(bool on){ if(en&&on!=en_on){ en_walk(true); en_on=on; } return 
 #define IDLE     0x0003   // 128ths of a second since the last button; the toy switches off at 50 s. Its own story scenes clear it too
 #define VOLUME   0x1124   // 0 off, 1-3
 #define SCENE_TANK     0x11   // choosing what swims on the home screen
+#define HOME_CLOCK   0x216  // word in the home screen's data: 1 while the big clock is shown; Back switches it
 #define SAVE_DRINK    9   // word in the save: colour of the drink on the home screen
 #define SAVE_BIRTHDAY 5   // word in the save in flash: day of the year, 0 until the first start is finished
 #define SAVE_PENDING  0x45 // word in the save: 1 = the last setup page continues with scene 5 instead of the home screen
@@ -86,11 +87,12 @@ void mods_clock(int day,u32 sec){
     if(e>-2&&e<2)return;
     M.ram[CLOCK_DAY]=day; M.ram[CLOCK_LO]=sec; M.ram[CLOCK_HI]=sec>>16;
 }
-// The game's date and time, for scenes that do not show them. False on the home screen, which has its own big clock,
+static bool big_clock(u32 o){ u32 d=M.ram[o+2]|(u32)M.ram[o+3]<<16; return M.ram[o+5]==SCENE_HOME&&!(d&&d+HOME_CLOCK<GPL_RAM_WORDS&&!M.ram[d+HOME_CLOCK]); }
+// The game's date and time, for when it does not show them. False while the home screen shows its big clock,
 // while the toy is off, and while the original's first-start pages have yet to ask for them.
 bool mods_time(int *month,int *day,u32 *sec){
     static const u8 len[12]={31,29,31,30,31,30,31,31,30,31,30,31}; u32 o=scene(); int d=M.ram[CLOCK_DAY],m=0;
-    if(!o||M.cpu.halted||M.ram[o+5]==SCENE_HOME||(!g_mods&&new_game())||d<1||d>366)return false;
+    if(!o||M.cpu.halted||big_clock(o)||(!g_mods&&new_game())||d<1||d>366)return false;
     while(d>len[m])d-=len[m++];
     *month=m+1; *day=d; *sec=M.ram[CLOCK_LO]|(u32)M.ram[CLOCK_HI]<<16; return *sec<86400;
 }
