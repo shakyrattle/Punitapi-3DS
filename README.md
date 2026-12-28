@@ -10,13 +10,38 @@ The 3DS version adds an English translation, D-pad and touch controls, the conso
 
 ## Install
 
-You need a 3DS that can run homebrew, and one of two files. Take it from the repository's Releases page, or [build](#build) it.
+You need a 3DS with custom firmware for the HOME Menu version, or any 3DS that can run homebrew for the Homebrew Launcher version. Both use
+the same folder and the same saves.
 
-1. For the Homebrew Launcher, copy `punitapi.3dsx` to `SD:/3ds/punitapi/`. For the HOME Menu, install `punitapi.cia` with a title manager
-   such as FBI; this needs custom firmware. Both use the same folder and the same saves.
-2. Copy your dump to `SD:/3ds/punitapi/`, under any name. It is only ever read, never changed.
-3. For sound, the console needs `SD:/3ds/dspfirm.cdc`, which the DSP1 homebrew creates. Without it the game is silent.
-4. Start Punitapi 3DS.
+### From the 3DS
+
+<img src="docs/install-qr.png" alt="QR code that installs the latest version of Punitapi 3DS" width="235" align="right">
+
+Scan this code with [3dsDL](https://github.com/ankushKun/3dsDL) to install the app without a computer:
+
+1. Connect the 3DS to Wi-Fi and open 3dsDL.
+2. Choose **Scan QR Code** and point the camera at this code.
+3. Press **Download**, then choose to install it.
+
+FBI works too: **Remote Install**, then **Scan QR Code**.
+
+It always installs the [latest release](https://github.com/shakyrattle/Punitapi-3DS/releases/latest), as an app on the HOME Menu.
+Your dump is not part of it: copy that yourself, see [below](#then).
+
+<br clear="right">
+
+### From a computer
+
+Download one of the two versions from the [latest release](https://github.com/shakyrattle/Punitapi-3DS/releases/latest), or [build](#build) it:
+
+* **HOME Menu:** put `punitapi.cia` anywhere on the SD card and install it with a title manager such as FBI.
+* **Homebrew Launcher:** copy `punitapi.3dsx` to `SD:/3ds/punitapi/`.
+
+### Then
+
+1. Copy your dump to `SD:/3ds/punitapi/`, under any name. It is only ever read, never changed.
+2. For sound, the console needs `SD:/3ds/dspfirm.cdc`, which the DSP1 homebrew creates. Without it the game is silent.
+3. Start Punitapi 3DS.
 
 On the first start, choose a **new game** or **the game in your dump**, which is the progress of the toy it came from.
 
@@ -72,6 +97,7 @@ For development:
     make test ROM=/path/dump.ic2      # desktop checks
     make english ROM=/path/dump.ic2   # rebuild the translation (macOS)
     make art                          # redraw the bottom screen's pictures (macOS)
+    swift tools/make_qr.swift docs/install-qr.png       # redraw the QR code (macOS)
     python3 -I tools/extract.py /path/dump.ic2 assets   # graphics and sound as PNG and WAV
 
 ## Status
@@ -102,3 +128,7 @@ The code is GPL-2.0-or-later, see [COPYING](COPYING). The Cherry Bomb One font i
 
 Puni Tapi-chan, its artwork, sound and program belong to Bandai and their other owners. That includes the characters on the app icon and
 the HOME Menu banner.
+
+## Transparency
+
+AI was used for part of this project's development: Claude, Anthropic's AI model, helped write the code base. The ideas, the direction and the testing on real hardware come from the Shaky Rattle Team.
