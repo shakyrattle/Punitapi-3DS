@@ -32,7 +32,7 @@ The firmware's recipe and unlock tables lie just before it, and strings of a fac
 
 * 128 sprites in the screen packs are `unresolved`: their tiles are in shared blobs at offsets the firmware
   computes in code. They are listed, not drawn, rather than exported scrambled.
-* 111 images use a palette of the right size chosen by proximity (`palette guessed`); colours may be wrong.
+* 107 images use a palette of the right size chosen by proximity (`palette guessed`); colours may be wrong.
 * 3 maps and 3 data blocks are not identified.
 * There are no font or script files: text is drawn as pictures, and game logic is compiled code.
 

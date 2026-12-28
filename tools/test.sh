@@ -68,4 +68,6 @@ c=$("$H" "$1" -l "$T/home" -mods t36361500 40 time goto0b 40 time t06000420 40 t
 # the pause menu's sounds: move, OK, Back
 c=$("$H" "$1" clip0 clip1 clip2 2>/dev/null | tr '\n' ' ')
 [ "$c" = "1158 at 12000, 104e70e6 798 at 11025, 3d42a52c 2416 at 12000, f7884060 " ] && echo "ok   menu sounds" || { echo "FAIL menu sounds: $c"; bad=1; }
+# the guide's sprites
+c=$("$H" "$1" art 2>/dev/null | grep sprites,); [ "$c" = "43 of 43 sprites, 8582b79f" ] && echo "ok   guide sprites" || { echo "FAIL guide sprites: $c"; bad=1; }
 exit $bad

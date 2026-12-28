@@ -11,6 +11,7 @@ from array import array
 
 ARCHIVE = 0x70000
 SIZES, BPP = (8, 16, 32, 64), (2, 4, 6, 8)
+LIVE = {(8, 5): (8, 9), (8, 6): (8, 10), (30, 5): (30, 3), (30, 6): (30, 4)}  # palettes seen in use while the game runs
 
 def walk(d, o, path=()):
     n = struct.unpack_from('<H', d, o + 8)[0]; base = o + 2 * struct.unpack_from('<I', d, o + 4)[0]
@@ -138,6 +139,7 @@ def main():
             # Pack 8's blob is exactly the sprites of packs 8-13 in order. The other shared blobs are not laid
             # out in pack order and the firmware computes their offsets, so those sprites stay unresolved.
             for r in big: raws.remove(r); row(r, 'sprite tiles', '', 'shared by several packs')
+            if name == 8: S.reverse()  # the menu icons come before the visitors, as the game's live sprite table shows
             if big and name == 8: blob_at = leaves[big[0]][0]
             if name in range(8, 14): o = blob_at; blob_at += 2 * need
             else:
@@ -147,6 +149,7 @@ def main():
             fr, top = sprite(W[t]); depth = 1 << BPP[fr[0][0][3] & 3]; c = [p for p in P if W[p][0] >= depth] or [p for p in P]
             c.sort(key=lambda p: (W[p][0] != max(16, depth), abs(p[-1] - t[-1])))
             if not c: row(t, 'sprite', '', 'no palette in pack', 'no'); o += 2 * top; continue
+            live = LIVE.get(t); c = [live] if live else c
             fn = 'sprites/pack%s/%03d.png' % (nm, t[-1]); note = draw_sprite(d, os.path.join(out, fn), o, fr, pal(c[0])); o += 2 * top
             row(t, 'sprite', fn, note + ', palette ' + '.'.join(map(str, c[0])), 'yes' if len(c) == 1 else 'palette guessed')
         shown = []

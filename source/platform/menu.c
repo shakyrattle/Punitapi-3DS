@@ -36,7 +36,8 @@ static void steer(int dx,int dy){ // to the nearest button in that direction
     for(int i=0;i<n;i++){ float x=b[i].x+b[i].w/2-fx,y=b[i].y-fy,along=x*dx+y*dy,across=fabsf(x*dy)+fabsf(y*dx); if(i==focus||b[i].off||along<8)continue; if(dx&&across>20)continue; float d=along+across*.6f; if(d<best){ best=d; to=i; } }
     if(to>=0){ focus=to; audio_clip(CLIP_MOVE); } }
 static const char *title(void){ static char t[40]; switch(page){ case PAGE_ERROR: snprintf(t,sizeof t,"%.*s",(int)strcspn(error,"\n"),error); return t; case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
-static void lines(const char *const *s,int k,float x,float y,int align){ for(int i=0;i<k&&s[i];i++)ui_text(F_BODY,s[i],x,y+i*19,align,INK); }
+static void pic(int p,float x,float y){ if(p>=ART)ui_art(p-ART,x,y); else ui_sprite(p,x-20,y-20); } // around this point
+static void lines(const char *const *s,int k,float x,float y){ for(int i=0;i<k&&s[i];i++)ui_text(F_BODY,s[i],x,y+i*19,A_CENTER,INK); }
 float menu_shift(void){ float away=1-shown; return floorf(240*(closing?away*away:away*away*away)+.5f); }
 void menu_draw(void){
     C2D_DrawRectangle(0,-10,0,320,10,C2D_Color32(60,20,50,0),C2D_Color32(60,20,50,0),C2D_Color32(60,20,50,90),C2D_Color32(60,20,50,90)); // shadow, seen while it slides
@@ -44,19 +45,20 @@ void menu_draw(void){
     float dx=slide*slide*slide_dir*40;
     if(page==PAGE_PAUSE)ui_text(F_BODY,"B or START: back to the game",160,223,A_CENTER,ROSE);
     if(page==PAGE_SETTINGS){ static const char *const l[]={"Language","Play like","Picture","Background","Speed info"}; for(int i=0;i<5;i++)ui_text(F_BODY,l[i],14+dx,74+i*37,A_LEFT,INK); }
-    if(page==PAGE_START){ static const char *const s[]={"Which game would you like to start?","Your current game is kept on the SD","card, as save_old and suspend_old."}; lines(s,3,160+dx,72,A_CENTER); }
-    if(page==PAGE_FIRST){ static const char *const s[]={"Start a new game, or go on with the","one saved on the toy your dump was","made from."}; lines(s,3,160+dx,72,A_CENTER); }
+    if(page==PAGE_START){ static const char *const s[]={"Which game would you like to start?","Your current game is kept on the SD","card, as save_old and suspend_old."}; lines(s,3,160+dx,72); }
+    if(page==PAGE_FIRST){ static const char *const s[]={"Start a new game, or go on with the","one saved on the toy your dump was","made from."}; lines(s,3,160+dx,72); }
     if(page==PAGE_ERROR){ ui_card(8,50,304,132); char l[64]; const char *s=error+strcspn(error,"\n"); int k=0; for(const char *q=s;*q;q++)k+=*q=='\n';
         for(float y=121-(k-1)*11;*s;y+=22){ s++; size_t w=strcspn(s,"\n"); snprintf(l,sizeof l,"%.*s",(int)w,s); s+=w; ui_text(F_BODY,l,160,y,A_CENTER,strncmp(l,"SD:",3)?INK:ROSE); } }
-    if(page==PAGE_TOPIC){ const GuidePage *g=&guide[topic].page[leaf]; ui_card(8+dx,50,304,150); ui_sprite(guide[topic].icon,18+dx,55); ui_text(F_TITLE,g->head,66+dx,84,A_LEFT,ROSE); lines(g->line,5,22+dx,113,A_LEFT);
+    if(page==PAGE_TOPIC){ const GuidePage *g=&guide[topic].page[leaf]; ui_card(8+dx,50,304,150); pic(guide[topic].icon,37+dx,74); ui_text(F_TITLE,g->head,66+dx,84,A_LEFT,ROSE); bool row=g->spot->x&&!g->line[3]; for(int i=0;i<5&&g->line[i];i++)ui_text(F_BODY,g->line[i],22+dx,row?106+i*18:113+i*19,A_LEFT,INK);
+        for(const Spot *s=g->spot;s->x;s++){ if(s->text)ui_text(F_BODY,s->text,s->x+dx,s->y,s->pic?A_CENTER:A_LEFT,INK); else if(s->pic==I_NEXT)ui_icon(I_NEXT,s->x-16+dx,s->y-15,ROSE); else pic(s->pic,s->x+dx,s->y); }
         for(int k=pages(),i=0;k>1&&i<k;i++)ui_sprite(i==leaf?S_DOT_ON:S_DOT,160-k*8+i*16+2,213); }
     for(int i=0;i<n;i++){ Button *q=&b[i]; bool sm=small(q),down=touched==i; float x=q->x+(q->id==BACK?0:dx),y=q->y+(down?2:0),h=sm?PILL_S:PILL_L; int kind=q->style-(sm?PILL_SMALL:0);
         ui_pill(q->style,x,y,q->w); if(keys&&i==focus)ui_pill(S_FOCUS+(sm?PILL_SMALL:0),x-4,y-4,q->w+8);
-        u32 col=q->off?FAINT:kind==S_PINK?ON_PINK:kind==S_BLUE?ON_BLUE:kind==S_PLUM?ON_PLUM:INK; bool pic=q->icon>=G_STAR; float ty=y+h/2+7.5f;
+        u32 col=q->off?FAINT:kind==S_PINK?ON_PINK:kind==S_BLUE?ON_BLUE:kind==S_PLUM?ON_PLUM:INK; bool big=q->icon>=G_PAD; float ty=y+h/2+7.5f;
         if(!q->text)ui_icon(q->icon,x+q->w/2-16,y+h/2-15,col);
         else if(q->icon<0)ui_text(F_BODY,q->text,x+q->w/2,ty,A_CENTER,col);
         else if(q->id==CONTINUE){ ui_icon(q->icon,x+77,y+4,col); ui_text(F_TITLE,q->text,x+q->w/2+14,y+29,A_CENTER,col); }
-        else { if(pic)ui_sprite(q->icon,x+4,y); else ui_icon(q->icon,x+6,y+4,col); ui_text(F_BODY,q->text,x+(pic?47:38),ty,A_LEFT,col); } }
+        else { if(big)pic(q->icon,x+23,y+19); else ui_icon(q->icon,x+6,y+4,col); ui_text(F_BODY,q->text,x+(big?47:38),ty,A_LEFT,col); } }
 }
 static int act(int id,void (*apply)(void)){ // returns 0 to stay, or 1 + the player's choice
     switch(id){

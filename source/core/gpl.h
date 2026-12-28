@@ -96,6 +96,13 @@ bool mods_liquid(int *x, int *level); // how far that drink has moved sideways a
 size_t gpl_state_size(void);
 bool gpl_state_load(const void *p, size_t n);
 size_t spu_read(s16 *stereo, size_t frames); // drain mixed audio
+// art.c: sprites of the game, for the guide. ART_FIND to ART_GEAR are the castle's own menu icons, ART_CARD the cards of the six small games.
+enum { ART_FIND, ART_SWAP, ART_BEAR, ART_CART, ART_MIX, ART_BOOK, ART_GEAR, ART_CARD, ART_GIRL=ART_CARD+6, ART_STALL, ART_BOOTH, ART_BIG,
+    ART_TAPI=ART_BIG, ART_HAPPY, ART_SAD, ART_SHOCK, ART_CAT, ART_RABBIT, ART_PANDA, ART_BERRY, ART_BIRTHDAY, ART_MOON, ART_RAINBOW, ART_DEVIL, ART_SANTA, ART_STAR, ART_PEARL,
+    ART_D_RABBIT, ART_D_PANDA, ART_D_BIRD, ART_D_MELON, ART_D_PINE, ART_D_BERRY, ART_MILK, ART_CANDY, ART_COOKIE, ART_MATCHA, ART_CHOCO, ART_HONEY, ART_COUNT };
+#define ART_SIZE 64
+typedef struct { u8 x,y,w,h; } Box;
+bool art_decode(int id, u16 *px, Box *box); // 64x64 RGB5551 pixels, clear where the sprite is, and the part that is used
 size_t spu_avail(void);
 #define TOY_VOLUME 0x4b        // the sound unit's master volume at the toy's default setting
 enum { CLIP_MOVE, CLIP_OK, CLIP_BACK, CLIP_COUNT }; // the three sounds every menu of the game uses

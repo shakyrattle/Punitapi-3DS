@@ -10,7 +10,18 @@ bool ui_init(void){
     font[0]=C2D_FontLoad("romfs:/body.bcfnt"); font[1]=C2D_FontLoad("romfs:/title.bcfnt"); buf=C2D_TextBufNew(1024);
     for(int i=0;i<2;i++)if(font[i]){ C2D_FontSetFilter(font[i],GPU_LINEAR,GPU_LINEAR); unit[i]=C2D_FontGetInfo(font[i])->tglp->cellHeight/30.f; } // citro2d scales every font to 30 pixels: undo it
     return sheet&&back&&front&&menu&&font[0]&&font[1]&&C2D_SpriteSheetCount(sheet)==S_COUNT; }
-void ui_exit(void){ if(sheet)C2D_SpriteSheetFree(sheet); if(back)C2D_SpriteSheetFree(back); if(front)C2D_SpriteSheetFree(front); if(menu)C2D_SpriteSheetFree(menu);
+static C3D_Tex art; static Box box[ART_COUNT]; static bool have_art; // 8x8 cells of 64 pixels
+_Static_assert(ART_COUNT<=64,"the texture is full");
+void ui_load_art(void){
+    static u16 px[ART_SIZE*ART_SIZE]; if(have_art||!C3D_TexInit(&art,512,512,GPU_RGBA5551))return;
+    C3D_TexSetFilter(&art,GPU_NEAREST,GPU_NEAREST); memset(art.data,0,art.size); u16 *d=art.data; have_art=true;
+    for(int k=0;k<ART_COUNT;k++){ if(!art_decode(k,px,&box[k])){ box[k].w=0; continue; }
+        for(int y=0;y<ART_SIZE;y++)for(int x=0;x<ART_SIZE;x++){ int X=k%8*ART_SIZE+x,Y=k/8*ART_SIZE+y,m=0; for(int b=0;b<3;b++)m|=(X>>b&1)<<2*b|(Y>>b&1)<<(2*b+1); d[((Y>>3)*64+(X>>3))*64+m]=px[y*ART_SIZE+x]; } } // 8x8 Morton tiles
+    C3D_TexFlush(&art); }
+void ui_art(int k,float x,float y){
+    if(!have_art||k<0||k>=ART_COUNT||!box[k].w)return; const Box *b=&box[k]; float l=k%8*ART_SIZE+b->x,t=k/8*ART_SIZE+b->y;
+    Tex3DS_SubTexture s={b->w,b->h,l/512,1-t/512,(l+b->w)/512,1-(t+b->h)/512}; C2D_Image im={&art,&s}; C2D_DrawImageAt(im,floorf(x-b->w/2.f+.5f),floorf(y-b->h/2.f+.5f),0,NULL,1,1); }
+void ui_exit(void){ if(have_art)C3D_TexDelete(&art); if(sheet)C2D_SpriteSheetFree(sheet); if(back)C2D_SpriteSheetFree(back); if(front)C2D_SpriteSheetFree(front); if(menu)C2D_SpriteSheetFree(menu);
     for(int i=0;i<2;i++)if(font[i])C2D_FontFree(font[i]); C2D_TextBufDelete(buf); }
 void ui_frame(void){ C2D_TextBufClear(buf); }
 void ui_sprite(int s,float x,float y){ C2D_DrawImageAt(img(s),floorf(x+.5f),floorf(y+.5f),0,NULL,1,1); }

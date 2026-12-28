@@ -46,6 +46,8 @@ How the port came about, and the problems worth remembering. Addresses are the t
 
 * The pause menu uses the three sounds of the game's own menus (move, OK, Back). They are decoded from the dump when the app starts, so none
   is in this repository.
+* The guide shows the game's own sprites, also decoded from the dump at the start (`source/core/art.c`). Their addresses and palettes were read
+  from the sprite table of the running game, which also showed that the extraction tool had the castle's icons in the wrong order.
 
 ## Rare characters
 
