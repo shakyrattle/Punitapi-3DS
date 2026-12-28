@@ -2,10 +2,12 @@
 // With three lines or fewer the text moves up, for a row of pictures below it.
 // Facts come from English and Japanese player guides (docs/CREDITS.md) and from the program; what was not checked is marked as hearsay.
 #define ART 1000 // pictures from here on are the game's sprites (gpl.h), the others are ours (ui.h)
+#define DARK_ART 2000 // the same as silhouettes, for pearls the player should discover
 typedef struct { short x,y; const char *text; int pic; } Spot; // a text (centred if pic is 1) on this baseline, or a picture around this point
 typedef struct { const char *head, *line[5]; Spot spot[13]; } GuidePage;
 typedef struct { const char *name; int icon; GuidePage page[3]; } GuideTopic;
 #define P(x,y,p) {x,y,0,ART+ART_##p}
+#define S(x,y,p) {x,y,0,DARK_ART+ART_##p}
 #define T(x,y,t) {x,y,t,0}
 #define C(x,y,t) {x,y,t,1}
 static const GuideTopic guide[8]={
@@ -38,12 +40,13 @@ static const GuideTopic guide[8]={
  {"The blender",{"Choose a Tapi-chan. Its bubble","shows what it would like. Add it,","choose OK and swing the straw."},
   {P(76,172,PANDA),C(118,180,"+"),P(160,172,MATCHA),C(202,180,"="),P(244,172,D_PANDA)}}, // a recipe from the game's own table
  {"A bigger stall",{"New drinks go on your menu. There","are five ranks: complete one and","your stall grows."},{P(76,172,D_BIRD),P(160,172,STALL),P(244,172,D_PINE)}}}},
-{"Rare pearls",ART+ART_MOON,{
- {"On the hour",{"Rare pearls come when the clock","shows :00. Have your drink ready","and start stirring in that minute.","The clock is your console's clock."},{P(284,74,STAR)}},
- {"Who comes when",{0},{P(42,115,MOON),T(74,112,"Moon: at 18:00, 19:00"),T(74,130,"and 20:00"),P(42,165,SANTA),T(74,154,"Santa: every other hour in"),T(74,172,"December. Most months have"),T(74,190,"their own visitor.")}},
- {"Players also say",{0},{P(48,118,BIRTHDAY),T(82,115,"On your"),T(82,134,"birthday"),P(192,118,RAINBOW),T(226,115,"Early in"),T(226,134,"the day"),
-  P(48,170,DEVIL),T(82,167,"Late"),T(82,186,"evening"),P(192,170,PEARL),T(226,167,"After 99"),T(226,186,"others")}}}},
+{"Rare pearls",ART+ART_STAR,{
+ {"On the hour",{"Rare pearls come when the clock","shows :00. Have your drink ready","and start stirring in that minute.","The clock is your console's clock."}},
+ {"Who comes when",{0},{S(42,115,MOON),T(74,112,"At 18:00, 19:00"),T(74,130,"and 20:00"),S(42,165,SANTA),T(74,154,"At every other hour in"),T(74,172,"December. Most months have"),T(74,190,"their own visitor.")}},
+ {"Players also say",{0},{S(48,118,BIRTHDAY),T(82,115,"On your"),T(82,134,"birthday"),S(192,118,RAINBOW),T(226,115,"Early in"),T(226,134,"the day"),
+  S(48,170,DEVIL),T(82,167,"Late"),T(82,186,"evening"),S(192,170,PEARL),T(226,167,"After 99"),T(226,186,"others")}}}},
 };
 #undef P
+#undef S
 #undef T
 #undef C

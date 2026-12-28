@@ -36,7 +36,7 @@ static void steer(int dx,int dy){ // to the nearest button in that direction
     for(int i=0;i<n;i++){ float x=b[i].x+b[i].w/2-fx,y=b[i].y-fy,along=x*dx+y*dy,across=fabsf(x*dy)+fabsf(y*dx); if(i==focus||b[i].off||along<8)continue; if(dx&&across>20)continue; float d=along+across*.6f; if(d<best){ best=d; to=i; } }
     if(to>=0){ focus=to; audio_clip(CLIP_MOVE); } }
 static const char *title(void){ static char t[40]; switch(page){ case PAGE_ERROR: snprintf(t,sizeof t,"%.*s",(int)strcspn(error,"\n"),error); return t; case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
-static void pic(int p,float x,float y){ if(p>=ART)ui_art(p-ART,x,y); else ui_sprite(p,x-20,y-20); } // around this point
+static void pic(int p,float x,float y){ if(p>=DARK_ART)ui_art(p-DARK_ART,x,y,true); else if(p>=ART)ui_art(p-ART,x,y,false); else ui_sprite(p,x-20,y-20); } // around this point
 static void lines(const char *const *s,int k,float x,float y){ for(int i=0;i<k&&s[i];i++)ui_text(F_BODY,s[i],x,y+i*19,A_CENTER,INK); }
 float menu_shift(void){ float away=1-shown; return floorf(240*(closing?away*away:away*away*away)+.5f); }
 void menu_draw(void){

@@ -24,7 +24,7 @@ void ui_frame(void);                            // call once per picture, before
 void ui_sprite(int s, float x, float y);        // top left corner
 void ui_icon(int s, float x, float y, u32 col); // a white picture, in this colour
 void ui_load_art(void);                         // the game's sprites, once the dump is in memory
-void ui_art(int id, float x, float y);          // one of them (ART_ in gpl.h), centred on this point
+void ui_art(int id, float x, float y, bool dark); // one of them (ART_ in gpl.h), centred on this point; dark: only its silhouette
 void ui_text(int font, const char *s, float x, float baseline, int align, u32 col);
 void ui_pill(int s, float x, float y, float w); // s: a large or small pill or focus ring
 void ui_card(float x, float y, float w, float h);

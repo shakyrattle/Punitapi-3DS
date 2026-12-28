@@ -18,9 +18,10 @@ void ui_load_art(void){
     for(int k=0;k<ART_COUNT;k++){ if(!art_decode(k,px,&box[k])){ box[k].w=0; continue; }
         for(int y=0;y<ART_SIZE;y++)for(int x=0;x<ART_SIZE;x++){ int X=k%8*ART_SIZE+x,Y=k/8*ART_SIZE+y,m=0; for(int b=0;b<3;b++)m|=(X>>b&1)<<2*b|(Y>>b&1)<<(2*b+1); d[((Y>>3)*64+(X>>3))*64+m]=px[y*ART_SIZE+x]; } } // 8x8 Morton tiles
     C3D_TexFlush(&art); }
-void ui_art(int k,float x,float y){
+void ui_art(int k,float x,float y,bool dark){
     if(!have_art||k<0||k>=ART_COUNT||!box[k].w)return; const Box *b=&box[k]; float l=k%8*ART_SIZE+b->x,t=k/8*ART_SIZE+b->y;
-    Tex3DS_SubTexture s={b->w,b->h,l/512,1-t/512,(l+b->w)/512,1-(t+b->h)/512}; C2D_Image im={&art,&s}; C2D_DrawImageAt(im,floorf(x-b->w/2.f+.5f),floorf(y-b->h/2.f+.5f),0,NULL,1,1); }
+    Tex3DS_SubTexture s={b->w,b->h,l/512,1-t/512,(l+b->w)/512,1-(t+b->h)/512}; C2D_Image im={&art,&s}; C2D_ImageTint shade; C2D_PlainImageTint(&shade,RGB(0x6d4a63),1);
+    C2D_DrawImageAt(im,floorf(x-b->w/2.f+.5f),floorf(y-b->h/2.f+.5f),0,dark?&shade:NULL,1,1); }
 void ui_exit(void){ if(have_art)C3D_TexDelete(&art); if(sheet)C2D_SpriteSheetFree(sheet); if(back)C2D_SpriteSheetFree(back); if(front)C2D_SpriteSheetFree(front); if(menu)C2D_SpriteSheetFree(menu);
     for(int i=0;i<2;i++)if(font[i])C2D_FontFree(font[i]); C2D_TextBufDelete(buf); }
 void ui_frame(void){ C2D_TextBufClear(buf); }
