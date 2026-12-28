@@ -55,6 +55,22 @@ How the port came about, and the problems worth remembering. Addresses are the t
 
 ## Rare characters
 
-Checked by running the game at set times. Starting to stir while the clock shows :00 always gives Moon from 18:00 to 20:59, and otherwise the
-character of the month (none was found for March). Players also report Rainbow, Devil, Birthday and Pearl at special times;
-this was not reproduced, and the guide in the game says so.
+The code that picks the visitor is at `0163a1`, its tables at `3eed0`, `3ef45` and `3ef69`. Every rule was read there and then confirmed by
+running the game. An earlier test had missed the March visitor and the ones that need a rank. The list is in [SECRETS](SECRETS.md).
+
+## Smoothing on an Old 3DS
+
+The full filter took 55 ms per picture on one core in busy scenes. The light one smooths once instead of twice and takes 12 to 17 ms. It is
+chosen by itself on an Old 3DS.
+
+## HOME Menu version
+
+A `.cia` only gets the system services it asks for. Without `ir:rst` the start of the input library failed on a New 3DS, silently, and
+neither touch nor buttons did anything.
+
+The banner is a 3D scene. The menu turns it by itself, about once in 8 seconds, so the pearls only hop in place on a ring
+(`tools/ui/banner3d.py`). All cards face the viewer and are unlit, like the banners bannertool makes.
+
+The first version froze a real New 3DS. Its meshes did not name their bones; the 3dsDL project had the same crash for the same reason. It also had
+six moving bones and eight materials, where 3ds-d2 found that five moving bones, or 15 materials, freeze the menu. The generator now keeps to
+the limits listed at its top and stops when a file breaks one. The rebuilt banner works on the same console.

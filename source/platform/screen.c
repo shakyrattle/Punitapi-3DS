@@ -17,7 +17,7 @@ void screen_init(void) {
     C3D_TexInitVRAM(&big,512,512,GPU_RGB565); C3D_TexSetFilter(&big,GPU_LINEAR,GPU_LINEAR); rt=C3D_RenderTargetCreateFromTex(&big,GPU_TEXFACE_2D,0,GPU_RB_DEPTH16);
     for(int i=0;i<8;i++) mort[i]=(i&1)|(i&2)<<1|(i&4)<<2;
     C3D_TexInit(&fine,256,256,GPU_RGB565); C3D_TexSetFilter(&fine,GPU_NEAREST,GPU_NEAREST); memset(fine.data,0,fine.size);
-    bool is_new=false; APT_CheckNew3DS(&is_new); LightEvent_Init(&go,RESET_ONESHOT); LightEvent_Init(&done,RESET_ONESHOT);
+    bool is_new=false; APT_CheckNew3DS(&is_new); g_smooth_light=!is_new; LightEvent_Init(&go,RESET_ONESHOT); LightEvent_Init(&done,RESET_ONESHOT);
     if(is_new){ s32 prio=0x30; svcGetThreadPriority(&prio,CUR_THREAD_HANDLE); helper=threadCreate(help,NULL,8192,prio,2,false); } // without it the main thread does both halves
     art=ui_init();
 }

@@ -72,4 +72,5 @@ c=$("$H" "$1" clip0 clip1 clip2 2>/dev/null | tr '\n' ' ')
 c=$("$H" "$1" art 2>/dev/null | grep sprites,); [ "$c" = "43 of 43 sprites, 8582b79f" ] && echo "ok   guide sprites" || { echo "FAIL guide sprites: $c"; bad=1; }
 # the smoothed picture: redoing only what changed must equal doing everything
 c=$("$H" "$1" -l "$T/home" -mods smooth300 2>/dev/null | grep smoothed); [ "$c" = "smoothed: 0 wrong, 7a1c283e" ] && echo "ok   smoothing" || { echo "FAIL smoothing: $c"; bad=1; }
+c=$("$H" "$1" -l "$T/home" -mods light smooth300 2>/dev/null | grep smoothed); case "$c" in "smoothed: 0 wrong, 7a1c283e") echo "FAIL light smoothing is not in use"; bad=1;; "smoothed: 0 wrong, "*) echo "ok   light smoothing";; *) echo "FAIL light smoothing: $c"; bad=1;; esac
 exit $bad

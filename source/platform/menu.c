@@ -5,11 +5,12 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #define SLIDE 5 // the menu slides in or out in 1/5 s
-enum { CONTINUE=1, HOWTO, SETTINGS, OVER, EXIT, BACK, NEW, DUMP, ENGLISH, JAPANESE, MODE_3DS, MODE_TOY, LARGE, SMALL, DRINK, BLACK, SMOOTH, SHARP, PREV, NEXT, TOPIC };
+enum { CONTINUE=1, HOWTO, SETTINGS, OVER, EXIT, BACK, NEW, DUMP, ENGLISH, JAPANESE, MODE_3DS, MODE_TOY, LARGE, SMALL, DRINK, BLACK, SMOOTH, SHARP, SAVES, COPY, RESTORE, GO_BACK, PREV, NEXT, TOPIC };
 typedef struct { int id,style,icon; float x,y,w; const char *text; bool off; } Button; // style: a large pill, or a small one
-static Button b[20]; static int n,page,topic,leaf,focus,touched; static bool keys; static float shown=1; static bool closing; static const char *error; static float slide; static int slide_dir; static Options *opt;
-static int pages(void){ int k=1; while(k<3&&guide[topic].page[k].head)k++; return k; }
+static Button b[20]; static int n,page,topic,leaf,focus,touched; static bool keys; static float shown=1; static bool closing; static const char *error; static float slide; static int slide_dir; static Options *opt; static s64 copied; static int told; // copied: time of the backup; told: 1 it was just made, 2 it failed
+static int pages(void){ int k=1; while(k<GUIDE_PAGES&&guide[topic].page[k].head)k++; return k; }
 static bool small(const Button *q){ return q->style>=S_PINK_S; }
 static void add(int id,int style,int icon,float x,float y,float w,const char *text){ b[n++]=(Button){id,style,icon,x,y,w,text,false}; }
 static void pair(float y,int id,const char *t1,const char *t2,bool second,bool off){ // a setting: the chosen side is coloured
@@ -18,11 +19,14 @@ static void build(void){
     n=0; if(page!=PAGE_FIRST&&page!=PAGE_PAUSE&&page!=PAGE_ERROR)add(BACK,S_PLUM_S,I_BACK,6,4,46,NULL);
     switch(page){
     case PAGE_PAUSE: add(CONTINUE,S_PINK,I_PLAY,12,56,296,"Continue"); add(HOWTO,S_BLUE,I_HELP,12,106,144,"How to play"); add(SETTINGS,S_PLUM,I_GEAR,164,106,144,"Settings");
-        add(OVER,S_BLUE,I_AGAIN,12,156,144,"Start over"); add(EXIT,S_PLUM,I_DOOR,164,156,144,"Save & exit"); break;
+        add(SAVES,S_BLUE,I_AGAIN,12,156,144,"Save data"); add(EXIT,S_PLUM,I_DOOR,164,156,144,"Save & exit"); break;
     case PAGE_SETTINGS: { bool toy=opt->mode==MODE_ORIGINAL;
         pair(54,ENGLISH,"English","Japanese",opt->mode!=MODE_ENGLISH,toy||!opt->has_english); pair(91,MODE_3DS,"3DS","Real toy",toy,false);
         pair(128,LARGE,"Large","Small",opt->small,false); pair(165,DRINK,"Drink","Black",opt->black,false); pair(202,SMOOTH,"On","Off",!opt->smooth,opt->small); break; }
-    case PAGE_START: case PAGE_FIRST: add(NEW,S_PINK,-1,30,130,260,"New game"); if(storage_dump_has_game())add(DUMP,S_BLUE,-1,30,180,260,"The game in my dump"); break;
+    case PAGE_SAVES: add(COPY,S_PINK,-1,30,98,260,"Back up now"); add(RESTORE,S_BLUE,-1,30,144,260,"Restore the backup"); b[n-1].off=!copied; add(OVER,S_CREAM,-1,30,190,260,"Start over"); break;
+    case PAGE_RESTORE: add(GO_BACK,S_PINK,-1,30,160,260,"Restore"); break;
+    case PAGE_START: case PAGE_FIRST: { bool three=page==PAGE_FIRST&&copied&&storage_dump_has_game(); int y=three?110:130,step=three?41:50;
+        add(NEW,S_PINK,-1,30,y,260,"New game"); if(storage_dump_has_game())add(DUMP,S_BLUE,-1,30,y+=step,260,"The game in my dump"); if(page==PAGE_FIRST&&copied)add(GO_BACK,S_PLUM,-1,30,y+step,260,"My backup"); break; }
     case PAGE_ERROR: add(EXIT,S_PINK,-1,90,192,140,"Exit"); break;
     case PAGE_GUIDE: for(int i=0;i<8;i++)add(TOPIC+i,S_CREAM,guide[i].icon,i&1?164:12,52+i/2*46,144,guide[i].name); break;
     case PAGE_TOPIC: if(leaf)add(PREV,S_BLUE_S,I_BACK,12,204,64,NULL); if(leaf<pages()-1)add(NEXT,S_PINK_S,I_NEXT,244,204,64,NULL); break;
@@ -35,8 +39,9 @@ static void steer(int dx,int dy){ // to the nearest button in that direction
     if(!keys){ keys=true; audio_clip(CLIP_MOVE); return; } const Button *f=&b[focus]; float fx=f->x+f->w/2,fy=f->y,best=1e9f; int to=-1;
     for(int i=0;i<n;i++){ float x=b[i].x+b[i].w/2-fx,y=b[i].y-fy,along=x*dx+y*dy,across=fabsf(x*dy)+fabsf(y*dx); if(i==focus||b[i].off||along<8)continue; if(dx&&across>20)continue; float d=along+across*.6f; if(d<best){ best=d; to=i; } }
     if(to>=0){ focus=to; audio_clip(CLIP_MOVE); } }
-static const char *title(void){ static char t[40]; switch(page){ case PAGE_ERROR: snprintf(t,sizeof t,"%.*s",(int)strcspn(error,"\n"),error); return t; case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
+static const char *title(void){ static char t[40]; switch(page){ case PAGE_ERROR: snprintf(t,sizeof t,"%.*s",(int)strcspn(error,"\n"),error); return t; case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_SAVES: return "Save data"; case PAGE_RESTORE: return "Restore"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
 static void pic(int p,float x,float y){ if(p>=DARK_ART)ui_art(p-DARK_ART,x,y,true); else if(p>=ART)ui_art(p-ART,x,y,false); else ui_sprite(p,x-20,y-20); } // around this point
+static const char *when(void){ static char t[40]; static const char mon[]="JanFebMarAprMayJunJulAugSepOctNovDec"; time_t s=copied; struct tm *q=gmtime(&s); snprintf(t,sizeof t,"%d %.3s %d, %02d:%02d",q->tm_mday,mon+q->tm_mon*3,q->tm_year+1900,q->tm_hour,q->tm_min); return t; }
 static void lines(const char *const *s,int k,float x,float y){ for(int i=0;i<k&&s[i];i++)ui_text(F_BODY,s[i],x,y+i*19,A_CENTER,INK); }
 float menu_shift(void){ float away=1-shown; return floorf(240*(closing?away*away:away*away*away)+.5f); }
 void menu_draw(void){
@@ -46,7 +51,9 @@ void menu_draw(void){
     if(page==PAGE_PAUSE)ui_text(F_BODY,"B or START: back to the game",160,223,A_CENTER,ROSE);
     if(page==PAGE_SETTINGS){ static const char *const l[]={"Language","Play like","Picture","Background","Smooth"}; for(int i=0;i<5;i++)ui_text(F_BODY,l[i],14+dx,74+i*37,A_LEFT,INK); }
     if(page==PAGE_START){ static const char *const s[]={"Which game would you like to start?","Your current game is kept on the SD","card, as save_old and suspend_old."}; lines(s,3,160+dx,72); }
-    if(page==PAGE_FIRST){ static const char *const s[]={"Start a new game, or go on with the","one saved on the toy your dump was","made from."}; lines(s,3,160+dx,72); }
+    if(page==PAGE_SAVES){ char t[64]; snprintf(t,sizeof t,copied?"Last backup: %s":"There is no backup yet.",when()); const char *s[]={told==1?"Your game is backed up!":told==2?"That did not work. Is the SD card full?":"Keep a copy of your game.",t}; lines(s,2,160+dx,72); }
+    if(page==PAGE_RESTORE){ char t[64]; snprintf(t,sizeof t,"%s?",when()); const char *s[]={"Go back to your backup of",t,"Your current game is kept on the SD","card, as save_old and suspend_old."}; lines(s,4,160+dx,76); }
+    if(page==PAGE_FIRST){ static const char *const s[]={"Start a new game, or go on with the","one saved on the toy your dump was","made from."},*const r[]={"Start a new game, or go on with the","backup on your SD card."}; bool d=storage_dump_has_game(); lines(d?s:r,d?3:2,160+dx,d&&copied?66:72); }
     if(page==PAGE_ERROR){ ui_card(8,50,304,132); char l[64]; const char *s=error+strcspn(error,"\n"); int k=0; for(const char *q=s;*q;q++)k+=*q=='\n';
         for(float y=121-(k-1)*11;*s;y+=22){ s++; size_t w=strcspn(s,"\n"); snprintf(l,sizeof l,"%.*s",(int)w,s); s+=w; ui_text(F_BODY,l,160,y,A_CENTER,strncmp(l,"SD:",3)?INK:ROSE); } }
     if(page==PAGE_TOPIC){ const GuidePage *g=&guide[topic].page[leaf]; ui_card(8+dx,50,304,150); pic(guide[topic].icon,37+dx,74); ui_text(F_TITLE,g->head,66+dx,84,A_LEFT,ROSE); bool row=g->spot->x&&!g->line[3]; for(int i=0;i<5&&g->line[i];i++)ui_text(F_BODY,g->line[i],22+dx,row?106+i*18:113+i*19,A_LEFT,INK);
@@ -64,7 +71,9 @@ static int act(int id,void (*apply)(void)){ // returns 0 to stay, or 1 + the pla
     switch(id){
     case CONTINUE: return 1+MENU_CONTINUE; case EXIT: return 1+MENU_EXIT; case NEW: return 1+MENU_NEW; case DUMP: return 1+MENU_DUMP;
     case HOWTO: go(PAGE_GUIDE,1); return 0; case SETTINGS: go(PAGE_SETTINGS,1); return 0; case OVER: go(PAGE_START,1); return 0;
-    case BACK: if(page==PAGE_TOPIC){ int t=topic; go(PAGE_GUIDE,-1); focus=t+1; } else go(PAGE_PAUSE,-1); return 0;
+    case SAVES: told=0; go(PAGE_SAVES,1); return 0; case RESTORE: go(PAGE_RESTORE,1); return 0; case GO_BACK: return 1+MENU_RESTORE;
+    case COPY: told=storage_copy_make()?1:2; copied=storage_copy_time(); build(); return 0;
+    case BACK: if(page==PAGE_TOPIC){ int t=topic; go(PAGE_GUIDE,-1); focus=t+1; } else if(page==PAGE_START||page==PAGE_RESTORE){ told=0; go(PAGE_SAVES,-1); } else go(PAGE_PAUSE,-1); return 0;
     case PREV: leaf--; go(PAGE_TOPIC,-1); if(leaf)focus=1; return 0; case NEXT: leaf++; go(PAGE_TOPIC,1); return 0;
     case ENGLISH: opt->mode=MODE_ENGLISH; break; case JAPANESE: opt->mode=MODE_JAPANESE; break;
     case MODE_3DS: if(opt->mode!=MODE_ORIGINAL)return 0; opt->mode=opt->has_english?MODE_ENGLISH:MODE_JAPANESE; break; case MODE_TOY: opt->mode=MODE_ORIGINAL; break;
@@ -76,7 +85,7 @@ static int leave(int choice,int clip){ // slide out, then hand over the choice
     while(aptMainLoop()&&shown>0){ u64 now=svcGetSystemTick(); shown-=(float)(now-last)/SYSCLOCK_ARM11*SLIDE; last=now; if(shown<0)shown=0; hidScanInput(); screen_draw(page==PAGE_FIRST?UI_WELCOME:UI_MENU,NULL,true); }
     return choice; }
 int menu_run(int first,Options *o,void (*apply)(void)){
-    closing=false; shown=first==PAGE_FIRST||first==PAGE_ERROR; if(!shown)audio_clip(CLIP_OK); opt=o; keys=false; go(first,1); slide=0; u64 last=svcGetSystemTick(); hidScanInput(); // the press that opened the menu does nothing in it
+    closing=false; shown=first==PAGE_FIRST||first==PAGE_ERROR; if(!shown)audio_clip(CLIP_OK); opt=o; keys=false; copied=storage_copy_time(); go(first,1); slide=0; u64 last=svcGetSystemTick(); hidScanInput(); // the press that opened the menu does nothing in it
     while(aptMainLoop()){
         u64 now=svcGetSystemTick(); slide-=(float)(now-last)/SYSCLOCK_ARM11*6; if(slide<0)slide=0; shown+=(float)(now-last)/SYSCLOCK_ARM11*SLIDE; if(shown>1)shown=1; last=now;
         hidScanInput(); u32 d=hidKeysDown(),h=hidKeysHeld(),u=hidKeysUp(); int id=0; if(shown<.5f)d=h=u=0; static touchPosition t; build();

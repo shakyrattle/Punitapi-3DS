@@ -15,12 +15,12 @@ static bool try_rom(const char *path, u16 *buf) {
 }
 u16 *storage_load_rom(char *err,size_t n) {
     mkdir("sdmc:/3ds",0777); mkdir(DATA_DIR,0777);
-    u16 *buf=malloc(GPL_ROM_BYTES); if(!buf){ snprintf(err,n,"Not enough memory\nThe game needs 8 MB of memory.\nClose other software, then start\nPunitapi-chan again."); return NULL; }
+    u16 *buf=malloc(GPL_ROM_BYTES); if(!buf){ snprintf(err,n,"Not enough memory\nThe game needs 8 MB of memory.\nClose other software, then start\nPunitapi 3DS again."); return NULL; }
     if(try_rom("romfs:/punitapi.ic2",buf))return buf;
     DIR *d=opendir(DATA_DIR); struct dirent *e;
     while(d&&(e=readdir(d))){ char p[512]; snprintf(p,sizeof p,DATA_DIR"/%s",e->d_name); if(try_rom(p,buf)){ closedir(d); return buf; } }
     if(d)closedir(d); free(buf);
-    snprintf(err,n,"Game data not found\nCopy your 8 MB dump of the toy\nto this folder on the SD card:\n" "SD:/3ds/punitapi/\n" "Any file name will do. Then start\nPunitapi-chan again."); return NULL;
+    snprintf(err,n,"Game data not found\nCopy your 8 MB dump of the toy\nto this folder on the SD card:\n" "SD:/3ds/punitapi/\n" "Any file name will do. Then start\nPunitapi 3DS again."); return NULL;
 }
 static bool put(const char *name,const void *a,size_t an,const void *b,size_t bn) {
     char p[128],t[136]; snprintf(p,sizeof p,DATA_DIR"/%s",name); snprintf(t,sizeof t,"%s.tmp",p);
@@ -43,6 +43,23 @@ bool storage_backup(void) {
         return !rename(DATA_DIR"/save.bin",to[0])&&!rename(DATA_DIR"/suspend.bin",to[1]); }
     return false;
 }
+typedef struct { char magic[8]; s64 when; u8 save[SAVE_SIZE]; } Copy; // the player's backup: this, then the machine's state
+static Copy copy;
+static bool copy_read(void){ FILE *f=get("backup.bin"); if(!f)return false; bool ok=fread(&copy,1,sizeof copy,f)==sizeof copy&&!memcmp(copy.magic,"PUNICOPY",8)&&copy.when>0; fclose(f); return ok; }
+s64 storage_copy_time(void){ return copy_read()?copy.when:0; }
+bool storage_copy_make(void){
+    memcpy(copy.magic,"PUNICOPY",8); copy.when=time(NULL); memcpy(copy.save,save(),SAVE_SIZE); bool had=there("backup.bin");
+    if(had){ remove(DATA_DIR"/backup_old.bin"); if(rename(DATA_DIR"/backup.bin",DATA_DIR"/backup_old.bin"))return false; }
+    if(put("backup.bin",&copy,sizeof copy,&M,gpl_state_size()))return true;
+    if(had)rename(DATA_DIR"/backup_old.bin",DATA_DIR"/backup.bin"); return false; }
+int storage_copy_restore(void){
+    if(!copy_read())return 0; size_t n=gpl_state_size(); void *p=malloc(n); FILE *f=get("backup.bin"); if(!p||!f){ free(p); if(f)fclose(f); return 0; }
+    fseek(f,sizeof copy,SEEK_SET); bool whole=fread(p,1,n,f)==n&&fgetc(f)==EOF; fclose(f); // read everything before the current game is touched
+    if(storage_has_save()){ storage_suspend(); if(!storage_backup()){ free(p); return 0; } }
+    memcpy(save(),copy.save,SAVE_SIZE); whole=whole&&gpl_state_load(p,n); free(p);
+    if(!whole){ put("save.bin",save(),SAVE_SIZE,NULL,0); return 1; }
+    s64 dt=(s64)time(NULL)-copy.when; if(dt>0&&dt<(s64)86400*3660)gpl_rtc_catchup((u32)dt);
+    storage_suspend(); return 2; }
 int storage_get_mode(void){ return there("original.txt")?MODE_ORIGINAL:there("japanese.txt")?MODE_JAPANESE:MODE_ENGLISH; }
 static void flag(const char *name,const char *text,bool on){ char p[128]; if(on){ put(name,text,strlen(text),NULL,0); return; } snprintf(p,sizeof p,DATA_DIR"/%s",name); remove(p); }
 void storage_set_mode(int mode){

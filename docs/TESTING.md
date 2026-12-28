@@ -1,7 +1,9 @@
 # Testing
 
-`make test ROM=dump.ic2` runs 32 checks on the desktop. The emulator is Azahar 2127.1.1. The console is a New 3DS, on which earlier
-builds "ran really well"; nothing was measured there. **No Old 3DS has been tried.**
+`make test ROM=dump.ic2` runs 33 checks on the desktop. The emulator is Azahar 2127.1.1. The console is a New 3DS.
+
+**New 3DS:** the version before 1.0 was played for a long time by its owner, without any issue; it looked and worked the same as the toy.
+That is a general report. It did not go through the rows below one by one, and nothing was measured. **No Old 3DS has been tried.**
 
 | Area | Desktop | Emulator | New 3DS |
 |---|---|---|---|
@@ -17,7 +19,12 @@ builds "ran really well"; nothing was measured there. **No Old 3DS has been trie
 | Pause menu, settings, guide, drink background, menu sounds | | works | not reported |
 | Date and time in the corners | right scenes, right dates | works in 3DS mode | not tested |
 | Sound | output generated | same samples as the desktop, no gaps | heard, not compared with a toy |
-| Smooth setting | piecewise result equals a full redo | works, kept after a restart | not tested |
-| Speed | | full speed before smoothing was added, see [PERFORMANCE](PERFORMANCE.md) | good before smoothing was added, not measured |
+| Smooth setting | piecewise result equals a full redo | works, kept after a restart | in use during the long test |
+| Light smoothing for an Old 3DS | piecewise result equals a full redo | works, timed | does not apply |
+| Backup: make, restore, after a new game, on a first start, with a damaged file | | works | not tested |
+| HOME Menu version (`.cia`): install, start, touch, saves | | works | works, in a short test by its owner |
+| HOME Menu icon, animated banner and its sound | the banner's file is read back and drawn by a separate program | cannot be shown | works; an earlier version of the banner froze the menu |
+| Rare characters | every rule in [SECRETS](SECRETS.md) | | not reported |
+| Speed | | full speed before smoothing was added, see [PERFORMANCE](PERFORMANCE.md) | good, not measured |
 
-The port has not been compared side by side with a real toy. What is inferred about the hardware is listed in [HARDWARE](HARDWARE.md).
+What is inferred about the hardware is listed in [HARDWARE](HARDWARE.md).

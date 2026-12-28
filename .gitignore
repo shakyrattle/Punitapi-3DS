@@ -8,6 +8,7 @@ romfs/
 # Files the game writes on the SD card
 save*.bin
 suspend*.bin
+backup*.bin
 replay.bin
 perf.txt
 selftest.txt

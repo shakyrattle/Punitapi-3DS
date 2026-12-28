@@ -46,7 +46,7 @@ int main(void) {
     for(int i=0;i<LCD_W*LCD_H;i++)g_lcd[i]=1; // opaque black until the first picture
     screen_upload();
     opt.mode=storage_get_mode(); opt.has_english=storage_load_english(); storage_get_display(&opt.small,&opt.black,&opt.smooth); if(opt.mode==MODE_ENGLISH&&!opt.has_english)opt.mode=MODE_JAPANESE; apply(); power=0;
-    if(first&&!resumed){ int c=storage_dump_has_game()?menu_run(PAGE_FIRST,&opt,apply):MENU_NEW; if(c==MENU_EXIT){ audio_exit(); screen_exit(); romfsExit(); return 0; } storage_new(c==MENU_DUMP); }
+    if(first&&!resumed){ int c=storage_dump_has_game()||storage_copy_time()?menu_run(PAGE_FIRST,&opt,apply):MENU_NEW; if(c==MENU_EXIT){ audio_exit(); screen_exit(); romfsExit(); return 0; } int r=c==MENU_RESTORE?storage_copy_restore():0; if(r)resumed=r==2; else storage_new(c==MENU_DUMP); }
     if(!resumed)power=cold_boot(); else if(M.cpu.halted&&g_mods)power=POWER_TICKS; // saved while asleep: wake up by itself
     const u64 tick=SYSCLOCK_ARM11/TICK_HZ; u64 last=svcGetSystemTick(),acc=0; int ask=-1; bool quit=false;
     while(aptMainLoop()&&!quit) {
@@ -55,6 +55,7 @@ int main(void) {
         if(ask>=0){
             time_t at=time(NULL); audio_pause(true); int c=menu_run(ask,&opt,apply); ask=-1; gpl_rtc_catchup((u32)(time(NULL)-at));
             if(c==MENU_EXIT)quit=true;
+            else if(c==MENU_RESTORE){ int r=storage_copy_restore(); if(r==1){ gpl_reset(rom); audio_pause(false); power=cold_boot(); } else if(r)power=M.cpu.halted&&g_mods?POWER_TICKS:0; }
             else if(c!=MENU_CONTINUE){ storage_suspend(); if(storage_backup()){ storage_new(c==MENU_DUMP); gpl_reset(rom); audio_pause(false); power=cold_boot(); } }
             audio_pause(false); acc=0; last=svcGetSystemTick(); continue;
         }

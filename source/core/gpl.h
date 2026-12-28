@@ -98,6 +98,7 @@ bool gpl_state_load(const void *p, size_t n);
 size_t spu_read(s16 *stereo, size_t frames); // drain mixed audio
 // smooth.c: call smooth_begin with a new picture. It returns the row to split the work at, 0 if nothing changed. Then smooth_rows(0,0,split,..)
 // and smooth_rows(1,split,LCD_H/2,..), in any order or at once, write the 192x240 result to a 256x256 RGB565 texture.
+extern bool g_smooth_light; // cheaper and a little less smooth, for an Old 3DS; pass all after changing it
 int smooth_begin(const u16 *pic, bool all); // all: also what has not changed
 void smooth_rows(int half, int from, int to, u16 *tex);
 // art.c: sprites of the game, for the guide. ART_FIND to ART_GEAR are the castle's own menu icons, ART_CARD the cards of the six small games.

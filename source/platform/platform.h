@@ -31,6 +31,9 @@ bool storage_has_save(void);           // a game was started on this SD card bef
 bool storage_dump_has_game(void);      // the dump contains its previous owner's progress
 void storage_new(bool from_dump);      // blank save, or the one in the dump
 bool storage_backup(void);             // set the current save aside as save_oldN.bin and suspend_oldN.bin
+s64  storage_copy_time(void);           // when the player's backup was made, in seconds since 1970; 0 without one
+bool storage_copy_make(void);          // backup.bin: the save and the exact moment; the one before becomes backup_old.bin
+int  storage_copy_restore(void);       // go back to it, setting the current game aside first. 0 failed, 1 only the save fits this version, 2 all
 enum { MODE_ENGLISH, MODE_JAPANESE, MODE_ORIGINAL }; // 3DS mode in either language, or like the original toy
 int  storage_get_mode(void);
 void storage_set_mode(int mode);
