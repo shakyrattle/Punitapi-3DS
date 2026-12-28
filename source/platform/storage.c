@@ -15,12 +15,12 @@ static bool try_rom(const char *path, u16 *buf) {
 }
 u16 *storage_load_rom(char *err,size_t n) {
     mkdir("sdmc:/3ds",0777); mkdir(DATA_DIR,0777);
-    u16 *buf=malloc(GPL_ROM_BYTES); if(!buf){ snprintf(err,n,"Not enough memory for the 8 MB ROM."); return NULL; }
+    u16 *buf=malloc(GPL_ROM_BYTES); if(!buf){ snprintf(err,n,"Not enough memory\nThe game needs 8 MB of memory.\nClose other software, then start\nPunitapi-chan again."); return NULL; }
     if(try_rom("romfs:/punitapi.ic2",buf))return buf;
     DIR *d=opendir(DATA_DIR); struct dirent *e;
     while(d&&(e=readdir(d))){ char p[512]; snprintf(p,sizeof p,DATA_DIR"/%s",e->d_name); if(try_rom(p,buf)){ closedir(d); return buf; } }
     if(d)closedir(d); free(buf);
-    snprintf(err,n,"Game data not found.\n\nCopy your own 8 MB flash dump\n(for example gpr25l64.ic2) to\n\n  SD:/3ds/punitapi/\n\nthen start again.  START: exit"); return NULL;
+    snprintf(err,n,"Game data not found\nCopy your 8 MB dump of the toy\nto this folder on the SD card:\n" "SD:/3ds/punitapi/\n" "Any file name will do. Then start\nPunitapi-chan again."); return NULL;
 }
 static bool put(const char *name,const void *a,size_t an,const void *b,size_t bn) {
     char p[128],t[136]; snprintf(p,sizeof p,DATA_DIR"/%s",name); snprintf(t,sizeof t,"%s.tmp",p);

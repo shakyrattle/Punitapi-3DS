@@ -41,7 +41,7 @@ int main(void) {
     osSetSpeedupEnable(true); romfsInit(); screen_init();
     Perf perf={0}; APT_CheckNew3DS(&perf.is_new); char err[256]="";
     u16 *rom=storage_load_rom(err,sizeof err);
-    if(!rom){ while(aptMainLoop()){ hidScanInput(); if(hidKeysDown()&KEY_START)break; screen_draw(UI_ERROR,err,NULL,true); } screen_exit(); romfsExit(); return 0; }
+    if(!rom){ menu_error(err); screen_exit(); romfsExit(); return 0; }
 #ifdef SELFTEST
     selftest(rom); screen_exit(); romfsExit(); return 0;
 #endif

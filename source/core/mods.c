@@ -96,7 +96,7 @@ bool mods_time(int *month,int *day,u32 *sec){
     while(d>len[m])d-=len[m++];
     *month=m+1; *day=d; *sec=M.ram[CLOCK_LO]|(u32)M.ram[CLOCK_HI]<<16; return *sec<86400;
 }
-int mods_drink(void){ u16 d=g_rom[SAVE_OFFSET/2+SAVE_DRINK]; return d<6?d:0; }
+int mods_drink(void){ if(!g_rom)return 5; u16 d=g_rom[SAVE_OFFSET/2+SAVE_DRINK]; return d<6?d:0; }
 bool mods_liquid(int *x,int *level){ // it is background 0: scrolled sideways while stirred, and up as it swells
     u32 o=scene(); if(!o||M.cpu.halted)return false; int s=M.ram[o+5]; if(s!=SCENE_HOME&&s!=SCENE_TANK)return false;
     int y=(int)M.io[0x11]-0x94; if(y<-8||y>24)return false; *x=M.io[0x10]&63; *level=y; return true; }

@@ -8,7 +8,7 @@
 #define TOY_BUTTONS_Y 170               // touch screen: the toy's three buttons are below this line, the straw above
 typedef struct { Pad pad; bool any; bool layout; bool pause; bool guide; bool perf; } Input;
 typedef struct { float cpu_ms, cpu_max, video_ms, sound_ms, gpu_ms; u32 dropped, underruns; bool is_new; } Perf;
-enum { UI_PLAY, UI_ASLEEP, UI_MENU, UI_WELCOME, UI_ERROR };
+enum { UI_PLAY, UI_ASLEEP, UI_MENU, UI_WELCOME };
 
 void input_scan(void);                 // call once per displayed frame
 void input_tick(Input *out);           // call once per game tick
@@ -25,7 +25,7 @@ void screen_upload(void);
 void screen_layout(bool small, bool black); // size of the picture; black or the drink behind it
 void screen_draw(int ui, const char *msg, const Perf *p, bool wait);  // wait: sync to the display refresh
 void screen_exit(void);
-u16 *storage_load_rom(char *err, size_t n);
+u16 *storage_load_rom(char *err, size_t n); // NULL: err is a title and lines for menu_error()
 bool storage_load(void);               // battery save + suspended state; false = cold boot
 bool storage_has_save(void);           // a game was started on this SD card before
 bool storage_dump_has_game(void);      // the dump contains its previous owner's progress

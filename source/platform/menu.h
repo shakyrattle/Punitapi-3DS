@@ -3,7 +3,8 @@
 #include "ui.h"
 typedef struct { int mode; bool has_english, small, black, perf; } Options;
 enum { MENU_CONTINUE, MENU_EXIT, MENU_NEW, MENU_DUMP };       // what the player chose
-enum { PAGE_PAUSE, PAGE_SETTINGS, PAGE_START, PAGE_FIRST, PAGE_GUIDE, PAGE_TOPIC }; // PAGE_FIRST: the very first start
+enum { PAGE_PAUSE, PAGE_SETTINGS, PAGE_START, PAGE_FIRST, PAGE_GUIDE, PAGE_TOPIC, PAGE_ERROR }; // PAGE_FIRST: the very first start
 // Shows the menu until the player leaves it. apply() is called after every change of a setting.
 int menu_run(int page, Options *o, void (*apply)(void));
+void menu_error(const char *text);                            // why the game cannot start, until the player leaves: a title, then lines
 void menu_draw(void);                                         // the bottom screen's part, called by screen_draw

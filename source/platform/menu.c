@@ -4,16 +4,17 @@
 #include "guide.h"
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 enum { CONTINUE=1, HOWTO, SETTINGS, OVER, EXIT, BACK, NEW, DUMP, ENGLISH, JAPANESE, MODE_3DS, MODE_TOY, LARGE, SMALL, DRINK, BLACK, INFO_OFF, INFO_ON, PREV, NEXT, TOPIC };
 typedef struct { int id,style,icon; float x,y,w; const char *text; bool off; } Button; // style: a large pill, or a small one
-static Button b[20]; static int n,page,topic,leaf,focus,touched; static bool keys; static float slide; static int slide_dir; static Options *opt;
+static Button b[20]; static int n,page,topic,leaf,focus,touched; static bool keys; static const char *error; static float slide; static int slide_dir; static Options *opt;
 static int pages(void){ int k=1; while(k<3&&guide[topic].page[k].head)k++; return k; }
 static bool small(const Button *q){ return q->style>=S_PINK_S; }
 static void add(int id,int style,int icon,float x,float y,float w,const char *text){ b[n++]=(Button){id,style,icon,x,y,w,text,false}; }
 static void pair(float y,int id,const char *t1,const char *t2,bool second,bool off){ // a setting: the chosen side is coloured
     for(int i=0;i<2;i++){ add(id+i,(i==second)&&!off?S_PINK_S:S_CREAM_S,-1,i?222:130,y,i?90:90,i?t2:t1); b[n-1].off=off; } }
 static void build(void){
-    n=0; if(page!=PAGE_FIRST&&page!=PAGE_PAUSE)add(BACK,S_PLUM_S,I_BACK,6,4,46,NULL);
+    n=0; if(page!=PAGE_FIRST&&page!=PAGE_PAUSE&&page!=PAGE_ERROR)add(BACK,S_PLUM_S,I_BACK,6,4,46,NULL);
     switch(page){
     case PAGE_PAUSE: add(CONTINUE,S_PINK,I_PLAY,12,56,296,"Continue"); add(HOWTO,S_BLUE,I_HELP,12,106,144,"How to play"); add(SETTINGS,S_PLUM,I_GEAR,164,106,144,"Settings");
         add(OVER,S_BLUE,I_AGAIN,12,156,144,"Start over"); add(EXIT,S_PLUM,I_DOOR,164,156,144,"Save & exit"); break;
@@ -21,6 +22,7 @@ static void build(void){
         pair(54,ENGLISH,"English","Japanese",opt->mode!=MODE_ENGLISH,toy||!opt->has_english); pair(91,MODE_3DS,"3DS","Real toy",toy,false);
         pair(128,LARGE,"Large","Small",opt->small,false); pair(165,DRINK,"Drink","Black",opt->black,false); pair(202,INFO_OFF,"Off","On",opt->perf,false); break; }
     case PAGE_START: case PAGE_FIRST: add(NEW,S_PINK,-1,30,130,260,"New game"); if(storage_dump_has_game())add(DUMP,S_BLUE,-1,30,180,260,"The game in my dump"); break;
+    case PAGE_ERROR: add(EXIT,S_PINK,-1,90,192,140,"Exit"); break;
     case PAGE_GUIDE: for(int i=0;i<8;i++)add(TOPIC+i,S_CREAM,guide[i].icon,i&1?164:12,52+i/2*46,144,guide[i].name); break;
     case PAGE_TOPIC: if(leaf)add(PREV,S_BLUE_S,I_BACK,12,204,64,NULL); if(leaf<pages()-1)add(NEXT,S_PINK_S,I_NEXT,244,204,64,NULL); break;
     }
@@ -32,7 +34,7 @@ static void steer(int dx,int dy){ // to the nearest button in that direction
     if(!keys){ keys=true; return; } const Button *f=&b[focus]; float fx=f->x+f->w/2,fy=f->y,best=1e9f; int to=-1;
     for(int i=0;i<n;i++){ float x=b[i].x+b[i].w/2-fx,y=b[i].y-fy,along=x*dx+y*dy,across=fabsf(x*dy)+fabsf(y*dx); if(i==focus||b[i].off||along<8)continue; if(dx&&across>20)continue; float d=along+across*.6f; if(d<best){ best=d; to=i; } }
     if(to>=0)focus=to; }
-static const char *title(void){ switch(page){ case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
+static const char *title(void){ static char t[40]; switch(page){ case PAGE_ERROR: snprintf(t,sizeof t,"%.*s",(int)strcspn(error,"\n"),error); return t; case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
 static void lines(const char *const *s,int k,float x,float y,int align){ for(int i=0;i<k&&s[i];i++)ui_text(F_BODY,s[i],x,y+i*19,align,INK); }
 void menu_draw(void){
     ui_menu_back(); ui_text(F_TITLE,title(),160,29,A_CENTER,ON_PINK);
@@ -41,6 +43,8 @@ void menu_draw(void){
     if(page==PAGE_SETTINGS){ static const char *const l[]={"Language","Play like","Picture","Background","Speed info"}; for(int i=0;i<5;i++)ui_text(F_BODY,l[i],14+dx,74+i*37,A_LEFT,INK); }
     if(page==PAGE_START){ static const char *const s[]={"Which game would you like to start?","Your current game is kept on the SD","card, as save_old and suspend_old."}; lines(s,3,160+dx,72,A_CENTER); }
     if(page==PAGE_FIRST){ static const char *const s[]={"Start a new game, or go on with the","one saved on the toy your dump was","made from."}; lines(s,3,160+dx,72,A_CENTER); }
+    if(page==PAGE_ERROR){ ui_card(8,50,304,132); char l[64]; const char *s=error+strcspn(error,"\n"); int k=0; for(const char *q=s;*q;q++)k+=*q=='\n';
+        for(float y=121-(k-1)*11;*s;y+=22){ s++; size_t w=strcspn(s,"\n"); snprintf(l,sizeof l,"%.*s",(int)w,s); s+=w; ui_text(F_BODY,l,160,y,A_CENTER,strncmp(l,"SD:",3)?INK:ROSE); } }
     if(page==PAGE_TOPIC){ const GuidePage *g=&guide[topic].page[leaf]; ui_card(8+dx,50,304,150); ui_sprite(guide[topic].icon,18+dx,55); ui_text(F_TITLE,g->head,66+dx,84,A_LEFT,ROSE); lines(g->line,5,22+dx,113,A_LEFT);
         for(int k=pages(),i=0;k>1&&i<k;i++)ui_sprite(i==leaf?S_DOT_ON:S_DOT,160-k*8+i*16+2,213); }
     for(int i=0;i<n;i++){ Button *q=&b[i]; bool sm=small(q),down=touched==i; float x=q->x+(q->id==BACK?0:dx),y=q->y+(down?2:0),h=sm?PILL_S:PILL_L; int kind=q->style-(sm?PILL_SMALL:0);
@@ -70,14 +74,16 @@ int menu_run(int first,Options *o,void (*apply)(void)){
         if(d&KEY_TOUCH){ hidTouchRead(&t); keys=false; touched=-1; for(int i=0;i<n;i++)if(!b[i].off&&hit(&b[i],t.px,t.py))touched=i; }
         else if(h&KEY_TOUCH){ hidTouchRead(&t); if(touched>=0&&!hit(&b[touched],t.px,t.py))touched=-1; }
         else if((u&KEY_TOUCH)&&touched>=0){ id=b[touched].id; focus=touched; touched=-1; }
+        if(page==PAGE_ERROR&&(d&(KEY_START|KEY_A|KEY_B)))return MENU_EXIT;
         if(d&KEY_START&&page!=PAGE_FIRST)return MENU_CONTINUE;
-        if(d&KEY_SELECT){ o->small=!o->small; apply(); }
+        if(d&KEY_SELECT&&apply){ o->small=!o->small; apply(); }
         if(page==PAGE_TOPIC&&(d&(KEY_LEFT|KEY_L))&&leaf)id=PREV; else if(page==PAGE_TOPIC&&(d&(KEY_RIGHT|KEY_R))&&leaf<pages()-1)id=NEXT;
         else if(d&KEY_LEFT)steer(-1,0); else if(d&KEY_RIGHT)steer(1,0); else if(d&KEY_UP)steer(0,-1); else if(d&KEY_DOWN)steer(0,1);
         if(d&KEY_A){ if(!keys&&page!=PAGE_TOPIC)keys=true; else if(!b[focus].off)id=b[focus].id; }
         if(d&KEY_B){ if(page==PAGE_PAUSE)return MENU_CONTINUE; if(page!=PAGE_FIRST)id=BACK; }
         if(id){ int r=act(id,apply); if(r)return r-1; }
-        screen_draw(page==PAGE_FIRST?UI_WELCOME:UI_MENU,NULL,NULL,true); // before the first game there is no picture yet
+        screen_draw(page==PAGE_FIRST||page==PAGE_ERROR?UI_WELCOME:UI_MENU,NULL,NULL,true); // before the first game there is no picture yet
     }
     return MENU_EXIT;
 }
+void menu_error(const char *text){ error=text; menu_run(PAGE_ERROR,NULL,NULL); }

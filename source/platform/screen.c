@@ -42,13 +42,12 @@ static void corners(void){
     a+=on?.15f:-.25f; if(a<0)a=0; if(a>1)a=1; if(a>0){ label(date,50,28,a); label(hour,350,28,a); } }
 void screen_draw(int ui,const char *msg,const Perf *p,bool wait) {
     float w=small?128:192,h=small?160:240,x=200-w/2,y=120-h/2; C3D_FrameBegin(wait?C3D_FRAME_SYNCDRAW:0); C2D_TextBufClear(dbuf); if(art)ui_frame();
-    if(!small&&ui!=UI_ERROR){ C2D_TargetClear(rt,0xff000000); C2D_SceneBegin(rt); Tex3DS_SubTexture st={128,160,0,1,1,96.f/256}; C2D_Image im={&tex,&st}; C2D_DrawImageAt(im,0,0,0,NULL,3,3); C2D_Flush(); }
-    C2D_TargetClear(top,ui==UI_ERROR?COL(255,232,240):COL(0,0,0)); C2D_SceneBegin(top);
-    if(ui==UI_ERROR)dyn(msg,40,40,.7f,COL(110,60,50));
-    else if(ui==UI_WELCOME){ liquid_draw(x,y,1.5f); ui_text(F_TITLE,"Punitapi-chan",200,127,A_CENTER,COL(110,60,50)); ui_text(F_TITLE,"Punitapi-chan",200,125,A_CENTER,COL(255,255,255)); }
+    if(!small){ C2D_TargetClear(rt,0xff000000); C2D_SceneBegin(rt); Tex3DS_SubTexture st={128,160,0,1,1,96.f/256}; C2D_Image im={&tex,&st}; C2D_DrawImageAt(im,0,0,0,NULL,3,3); C2D_Flush(); }
+    C2D_TargetClear(top,COL(0,0,0)); C2D_SceneBegin(top);
+    if(ui==UI_WELCOME){ liquid_draw(x,y,1.5f); ui_text(F_TITLE,"Punitapi-chan",200,127,A_CENTER,COL(110,60,50)); ui_text(F_TITLE,"Punitapi-chan",200,125,A_CENTER,COL(255,255,255)); }
     else { if(!black){ liquid_draw(x,y,small?1:1.5f); frame(x,y,w,h); } C2D_DrawRectSolid(x,y,0,w,h,COL(0,0,0)); if(ui!=UI_ASLEEP)picture(x,y); if(art)corners(); }
     C2D_TargetClear(bot,COL(255,232,240)); C2D_SceneBegin(bot);
-    if(ui==UI_MENU||ui==UI_WELCOME)menu_draw(); else if(ui!=UI_ERROR)ui_toy(input_visual(),msg);
+    if(ui==UI_MENU||ui==UI_WELCOME)menu_draw(); else ui_toy(input_visual(),msg);
     if(p){ char b[160]; snprintf(b,sizeof b,"%s 3DS  tick %.1f ms (max %.1f)\nGPU %.1f ms  drop %lu  aud %lu",p->is_new?"New":"Old",p->cpu_ms,p->cpu_max,p->gpu_ms,(unsigned long)p->dropped,(unsigned long)p->underruns); C2D_DrawRectSolid(0,40,0,206,34,COL(255,255,255)); dyn(b,4,42,.45f,COL(0,0,0)); }
     C3D_FrameEnd(0);
 }
