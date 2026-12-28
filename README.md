@@ -8,6 +8,15 @@ The 3DS version adds an English translation, D-pad and touch controls, the conso
 > **You need your own 8 MB dump of the toy's flash chip.** This repository contains no dump and cannot provide one.
 > The project is unofficial and not affiliated with Bandai.
 
+<div align="center">
+<img src="docs/screenshots/castle.png" alt="The castle menu on the top screen, the toy's cup, straw and buttons on the touch screen" width="32%">
+<img src="docs/screenshots/order.png" alt="Choosing the drink, the ice and the sugar" width="32%">
+<img src="docs/screenshots/stir.png" alt="Stirring the drink with the straw" width="32%">
+<img src="docs/screenshots/straw.png" alt="Sucking a pearl up the straw" width="32%">
+<img src="docs/screenshots/guide.png" alt="The How to play guide on the touch screen" width="32%">
+<img src="docs/screenshots/pause.png" alt="The pause menu on the touch screen" width="32%">
+</div>
+
 ## Install
 
 You need a 3DS with custom firmware for the HOME Menu version, or any 3DS that can run homebrew for the Homebrew Launcher version. Both use
