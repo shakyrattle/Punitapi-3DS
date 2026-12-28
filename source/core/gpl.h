@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// GeneralPlus GPL951xx runtime: public interface and machine state.
+// Hardware behaviour derived from MAME (see docs/CREDITS.md) and from the firmware itself.
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32; typedef uint64_t u64;
+typedef int8_t s8; typedef int16_t s16; typedef int32_t s32; typedef int64_t s64;
+
+#define STATE_VERSION  1
+#define TICK_HZ        32              // game logic rate; gpl_run_frame() advances one tick
+#define GPL_CLOCK      48000000u
+#define GPL_RAM_WORDS  0x2800
+#define GPL_ROM_BYTES  0x800000
+#define GPL_ROM_WORDS  (GPL_ROM_BYTES/2)
+#define GPL_ROM_BASE   0x9000          // CPU word address of flash offset 0
+#define GPL_ENTRY      0x90fe          // from the flash header
+#define SAVE_OFFSET    0x6e000         // two mirrored 4 KiB save sectors
+#define SAVE_SIZE      0x2000
+#define LCD_W 128
+#define LCD_H 160
+#define SPU_RATE_X4    140625          // output rate = 35156.25 Hz
+#define SPU_CHANNELS   32
+#define NEVER          UINT64_MAX
+
+// Button lines, as wired to Port B (bits 1-2 active high, 3-6 active low)
+enum { BTN_PB1=1<<1, BTN_PB2=1<<2, BTN_PB3=1<<3, BTN_PB4=1<<4, BTN_PB5=1<<5, BTN_PB6=1<<6 };
+
+enum { EV_VBLANK, EV_VBLANK_END, EV_TBA, EV_TBB, EV_TBC, EV_RTC, EV_TMR0, EV_TMR7=EV_TMR0+7, EV_SPU, EV_COUNT };
+
+typedef struct {
+    u32 r[16];                 // r[6] keeps DS+flags only; CS lives in pc
+    u32 pc;                    // 22-bit linear program counter
+    u32 sb, aq, fra, bnk, ine, pri, fir_move;
+    u32 irq_en, fiq_en, in_irq, in_fiq;
+    u32 bank2[4];
+    u32 divq_bit, divq_dividend, divq_divisor, divq_a;
+    u32 lines;                 // pending lines: bit0 FIQ, bit1..8 IRQ0..7
+    s32 icount;
+    u32 halted;
+} Cpu;
+
+typedef struct { u32 addr, loop; s32 prev, cur; s32 h0, h1; u32 frac; u16 header; u8 remaining, shift; u32 env_addr; s32 env_frame, ramp_frame; } Voice;
+
+typedef struct {
+    u32 magic, version;
+    Cpu cpu;
+    u64 now, ev[EV_COUNT];
+    u16 ram[GPL_RAM_WORDS];
+    u16 io[0x1000];            // 0x7000-0x7fff raw register file
+    u16 sprram[0x800];
+    u16 palram[0x400];
+    u16 vstat, vien;
+    u8  rtc[256]; u64 rtc_base;
+    u8  fl_cmd, fl_wel, fl_sr; u32 fl_addr, fl_pos;
+    u8  rxf[512]; u32 rx_n, rx_p; u16 rx_latch;
+    u16 dma_latched;
+    Voice v[SPU_CHANNELS];
+    u32 beat_base; u64 spu_time;
+    u32 buttons, rng;
+    u32 frame;
+} Machine;
+extern Machine M;
+extern u16 *g_rom;             // GPL_ROM_WORDS words, little endian
+extern u16 g_lcd[LCD_W*LCD_H]; // RGBA5551, one word per pixel
+extern bool g_flash_dirty;     // set when the game erases/programs flash
+extern bool g_render;          // clear to skip drawing a frame
+extern u16 (*g_mic)(void);     // optional microphone source (0x8000 = silence)
+extern int g_trace;
+extern bool g_slow_cpu;        // use the plain reference interpreter
+extern bool g_idle_skip;       // idle-loop fast-forward (bit-exact, on by default)
+
+void gpl_reset(u16 *rom);
+void gpl_run_frame(void);      // run to the next vertical blank
+void gpl_set_buttons(u32 pressed);
+void gpl_rtc_catchup(u32 seconds);
+// player controls, see pad.c
+enum { DIR_LEFT=1, DIR_RIGHT=2, DIR_UP=4, DIR_DOWN=8 };
+typedef struct { u32 buttons, dpad, stick; int tilt; } Pad; // buttons: BTN_ mask; dpad, stick: DIR_ masks; tilt: straw left -1, right 1
+u32 pad_tick(const Pad *p);   // call once per game tick; returns what to pass to gpl_set_buttons()
+int pad_straw(void);          // where the straw is now: -1, 0 or 1
+// optional 3DS mode, see mods.c
+extern bool g_mods;
+bool mods_enable(bool on);     // patches or restores the program in memory; false if off or the dump is another revision
+bool english_load(u8 *patch, size_t n); // the English pictures (data/english.bin); kept and written to, not copied. False if they are for another dump
+bool english_set(bool on);     // puts them in the copy of the dump in memory, or takes them out again; returns what is shown now
+void mods_tick(void);          // call after every gpl_run_frame()
+u32  mods_buttons(u32 b);     // filters the player's buttons: holding OK does not switch the toy off
+int  mods_intro(void);        // new game: 1 during the opening story (any button skips it), 2 on the title, else 0
+void mods_clock(int day, u32 sec);
+bool mods_time(int *month, int *day, u32 *sec); // false while the game shows its own clock, or has none
+int  mods_drink(void);        // colour of the drink on the home screen, 0-5
+bool mods_liquid(int *x, int *level); // how far that drink has moved sideways and risen, while the game shows it
+size_t gpl_state_size(void);
+bool gpl_state_load(const void *p, size_t n);
+size_t spu_read(s16 *stereo, size_t frames); // drain mixed audio
+size_t spu_avail(void);
+
+// internal
+void cpu_run(void);
+void cpu_reset_idle(void);
+void cpu_slice_start(void);
+u16  io_read(u32 a);
+void io_write(u32 a, u16 v);
+void video_render(void);
+void spu_sync(void);
+void spu_write(u32 a, u16 v);
+u16  spu_readreg(u32 a);
+void spu_reset(void);
+void set_line(int bit, bool on);
+void gpl_log(const char *fmt, ...);
+static inline u16 rom_word(u32 w){ return g_rom[w & (GPL_ROM_WORDS-1)]; }
+static inline u16 bus_read(u32 a){
+    if (a < GPL_RAM_WORDS) return M.ram[a];
+    // Register 7810 banks 0x200000-0x3fffff, but the firmware stores (address>>21) there while keeping the
+    // window address linear, so for an 8 MiB part banks 0 and 1 are both the identity mapping.
+    if (a >= GPL_ROM_BASE) return rom_word(a-GPL_ROM_BASE);
+    if (a >= 0x7000 && a < 0x8000) return io_read(a);
+    return 0;
+}
+static inline void bus_write(u32 a, u16 v){
+    if (a < GPL_RAM_WORDS) M.ram[a]=v;
+    else if (a >= 0x7000 && a < 0x8000) io_write(a,v);
+}
+// optional time source; when set, time spent drawing and mixing is summed for the performance display
+extern u64 (*g_clock)(void); extern u64 g_t_video, g_t_sound;
+

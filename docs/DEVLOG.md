@@ -1,0 +1,47 @@
+# Development log
+
+How the port came about, and the problems worth remembering. Addresses are the toy's own, in hexadecimal.
+
+## The runtime
+
+* The starting point was an 8 MB file that turned out to be the flash chip of the toy. Its program, saves, graphics archive and
+  sound clips were mapped first, then a runtime for the CPU, timers, video and sound was written with a desktop harness.
+* Early faults: a flash bank error that hung the game after setting the time, wrong block lengths in the ADPCM decoder, and missing sprite
+  zoom and rotation, noticed because the title animation had holes.
+* Skipping the firmware's idle loops had to be made bit-exact: the first version changed the game.
+* The first run in Azahar was far too slow (41 ms per tick in busy scenes). A new CPU loop and renderer brought that to about 23 ms, checked
+  at every step against the slower reference versions.
+* The game still fell behind although ticks were within budget, because every picture waited for the display. It now waits only when ahead.
+
+## 3DS mode
+
+* `source/core/mods.c` edits the program in memory: the list of setup pages at `3F410`, the settings icons at `3F44E`, one instruction at `10735`.
+* The current scene object is at RAM `1180`. Scenes: 1-3 story, 4 title, 9 setup, 0A home, 26 settings. The clock is at RAM `130B`-`130D`.
+* The story is skipped by requesting scene 4, as the story does itself. RAM `0003` counts the time since the last button, and the toy
+  switches off when it reaches `1900` (50 s); keeping it at zero keeps the toy awake.
+* A dump holds the save of the toy it came from, so the port asks whether to use it or to start a new game.
+* "Start over" once froze the story for up to 30 seconds. The sound unit's time base was not reset, so it stayed silent until the new game
+  caught up with the old one, and the story waits for its music.
+
+## Controls
+
+* The Circle Pad first gave eight stirs per turn. The straw now has a left, middle and right like the toy's, with a speed limit.
+* The toy has one Select button that steps forward. `source/core/pad.c` finds the cursor and lets the original program make each move;
+  `tools/navtest.c` tries every direction from every position and compares the result with the toy's own Select.
+* The drink list (`02d872`) can only roll forward, but draws from its counter on every tick. To roll back, the port names the new
+  drinks and counts down.
+
+## English and the 3DS screens
+
+* Every word in the game is a picture. A recorder in the harness listed each sprite drawn during long automatic play, which gave the
+  address of each word. See [ENGLISH](ENGLISH.md).
+* The top screen's background is the drink of the home screen, 26% darker. On that screen it follows the scroll registers of
+  background 0, so the waves meet; elsewhere it drifts and answers the straw.
+* Lettering on the bottom screen is dark on light, 6:1 contrast or better. White on pastel was only about 2:1.
+* The date and time stand in the top corners in every scene except home, which has its own big clock.
+
+## Rare characters
+
+Checked by running the game at set times. Starting to stir while the clock shows :00 always gives Moon from 18:00 to 20:59, and otherwise the
+character of the month (none was found for March). Players also report Rainbow, Devil, Birthday and Pearl at special times;
+this was not reproduced, and the guide in the game says so.
