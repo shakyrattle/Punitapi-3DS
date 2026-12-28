@@ -44,6 +44,9 @@ How the port came about, and the problems worth remembering. Addresses are the t
 * The date and time stand in the top corners whenever the home screen's big clock is not shown. Back switches
   that one off and on: word `216` of the home screen's data.
 
+* The pause menu uses the three sounds of the game's own menus (move, OK, Back). They are decoded from the dump when the app starts, so none
+  is in this repository.
+
 ## Rare characters
 
 Checked by running the game at set times. Starting to stir while the clock shows :00 always gives Moon from 18:00 to 20:59, and otherwise the

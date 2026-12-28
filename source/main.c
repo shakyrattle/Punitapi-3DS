@@ -46,7 +46,7 @@ int main(void) {
     selftest(rom); screen_exit(); romfsExit(); return 0;
 #endif
     audio_init();
-    gpl_reset(rom); bool first=!storage_has_save(),resumed=storage_load();
+    gpl_reset(rom); audio_load_clips(); bool first=!storage_has_save(),resumed=storage_load();
     for(int i=0;i<LCD_W*LCD_H;i++)g_lcd[i]=1; // opaque black until the first picture
     screen_upload();
     opt.mode=storage_get_mode(); opt.has_english=storage_load_english(); opt.perf=PERF_ON; storage_get_display(&opt.small,&opt.black); if(opt.mode==MODE_ENGLISH&&!opt.has_english)opt.mode=MODE_JAPANESE; apply(); power=0;

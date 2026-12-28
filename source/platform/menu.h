@@ -7,4 +7,5 @@ enum { PAGE_PAUSE, PAGE_SETTINGS, PAGE_START, PAGE_FIRST, PAGE_GUIDE, PAGE_TOPIC
 // Shows the menu until the player leaves it. apply() is called after every change of a setting.
 int menu_run(int page, Options *o, void (*apply)(void));
 void menu_error(const char *text);                            // why the game cannot start, until the player leaves: a title, then lines
+float menu_shift(void);                                       // how far below its place the menu is, while it slides in or out
 void menu_draw(void);                                         // the bottom screen's part, called by screen_draw

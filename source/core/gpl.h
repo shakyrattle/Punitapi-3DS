@@ -97,6 +97,9 @@ size_t gpl_state_size(void);
 bool gpl_state_load(const void *p, size_t n);
 size_t spu_read(s16 *stereo, size_t frames); // drain mixed audio
 size_t spu_avail(void);
+#define TOY_VOLUME 0x4b        // the sound unit's master volume at the toy's default setting
+enum { CLIP_MOVE, CLIP_OK, CLIP_BACK, CLIP_COUNT }; // the three sounds every menu of the game uses
+size_t spu_clip(int clip, s16 *mono, size_t max, int *rate); // decodes one from the dump, as loud as the game plays it; 0 if it is not there
 
 // internal
 void cpu_run(void);

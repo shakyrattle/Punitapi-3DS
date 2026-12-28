@@ -28,6 +28,7 @@ int main(int c,char **v){
         if(!strcmp(a,"-en")){ static u8 en[1<<19]; f=fopen(v[++i],"rb"); size_t n=f?fread(en,1,sizeof en,f):0; if(f)fclose(f); if(!english_load(en,n)||!english_set(true)){ fprintf(stderr,"English refused\n"); return 4; } continue; }
         if(!strcmp(a,"en0")||!strcmp(a,"en1")){ english_set(a[2]=='1'); continue; }
         if(!strncmp(a,"goto",4)){ M.ram[M.ram[0x1180]+4]=strtol(a+4,0,16); continue; } // the game's own scene change, safe from the home screen
+        if(!strncmp(a,"clip",4)){ static s16 o[8192]; int rate=0; size_t n=spu_clip(atoi(a+4),o,8192,&rate); u64 h=14695981039346656037ull; for(size_t k=0;k<n*2;k++)h=(h^((u8*)o)[k])*1099511628211ull; printf("%zu at %d, %08x\n",n,rate,(u32)h); if(w)fwrite(o,2,n,w); continue; } // a menu sound; also written to -w
         if(!strcmp(a,"time")){ int m,d; u32 t; if(mods_time(&m,&d,&t))printf("%d/%d %u:%02u\n",m,d,t/3600,t/60%60); else puts("none"); continue; }
         if(!strcmp(a,"-pad")){ ctl=1; continue; } // K may then hold directions 100 left 200 right 400 up 800 down, straw 1000 left 2000 right
         if(!strcmp(a,"R")){ memset((u8*)rom+SAVE_OFFSET,0xff,SAVE_SIZE); gpl_reset(rom); continue; }

@@ -18,6 +18,8 @@ bool audio_init(void);
 void audio_push(void);                 // drain the SPU into the DSP queue
 void audio_pause(bool on);
 u32  audio_underruns(void);
+void audio_load_clips(void);            // the game's menu sounds, once the dump is in memory
+void audio_clip(int clip);             // plays one (CLIP_ in gpl.h), also while the game is paused
 void audio_exit(void);
 void screen_init(void);
 bool screen_ready(void);               // the pictures and fonts were found

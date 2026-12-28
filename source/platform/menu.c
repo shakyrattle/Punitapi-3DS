@@ -5,9 +5,10 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#define SLIDE 5 // the menu slides in or out in 1/5 s
 enum { CONTINUE=1, HOWTO, SETTINGS, OVER, EXIT, BACK, NEW, DUMP, ENGLISH, JAPANESE, MODE_3DS, MODE_TOY, LARGE, SMALL, DRINK, BLACK, INFO_OFF, INFO_ON, PREV, NEXT, TOPIC };
 typedef struct { int id,style,icon; float x,y,w; const char *text; bool off; } Button; // style: a large pill, or a small one
-static Button b[20]; static int n,page,topic,leaf,focus,touched; static bool keys; static const char *error; static float slide; static int slide_dir; static Options *opt;
+static Button b[20]; static int n,page,topic,leaf,focus,touched; static bool keys; static float shown=1; static bool closing; static const char *error; static float slide; static int slide_dir; static Options *opt;
 static int pages(void){ int k=1; while(k<3&&guide[topic].page[k].head)k++; return k; }
 static bool small(const Button *q){ return q->style>=S_PINK_S; }
 static void add(int id,int style,int icon,float x,float y,float w,const char *text){ b[n++]=(Button){id,style,icon,x,y,w,text,false}; }
@@ -31,12 +32,14 @@ static void build(void){
 static void go(int to,int dir){ page=to; slide=1; slide_dir=dir; touched=-1; build(); focus=page==PAGE_PAUSE||page==PAGE_FIRST?0:page==PAGE_TOPIC?n-1:1; if(focus>=n)focus=0; }
 static bool hit(const Button *q,int x,int y){ int h=small(q)?PILL_S:PILL_L; return x>=q->x-3&&x<q->x+q->w+3&&y>=q->y-3&&y<q->y+h+8; }
 static void steer(int dx,int dy){ // to the nearest button in that direction
-    if(!keys){ keys=true; return; } const Button *f=&b[focus]; float fx=f->x+f->w/2,fy=f->y,best=1e9f; int to=-1;
+    if(!keys){ keys=true; audio_clip(CLIP_MOVE); return; } const Button *f=&b[focus]; float fx=f->x+f->w/2,fy=f->y,best=1e9f; int to=-1;
     for(int i=0;i<n;i++){ float x=b[i].x+b[i].w/2-fx,y=b[i].y-fy,along=x*dx+y*dy,across=fabsf(x*dy)+fabsf(y*dx); if(i==focus||b[i].off||along<8)continue; if(dx&&across>20)continue; float d=along+across*.6f; if(d<best){ best=d; to=i; } }
-    if(to>=0)focus=to; }
+    if(to>=0){ focus=to; audio_clip(CLIP_MOVE); } }
 static const char *title(void){ static char t[40]; switch(page){ case PAGE_ERROR: snprintf(t,sizeof t,"%.*s",(int)strcspn(error,"\n"),error); return t; case PAGE_PAUSE: return "Paused"; case PAGE_SETTINGS: return "Settings"; case PAGE_START: return "Start over"; case PAGE_FIRST: return "Welcome!"; case PAGE_GUIDE: return "How to play"; } return guide[topic].name; }
 static void lines(const char *const *s,int k,float x,float y,int align){ for(int i=0;i<k&&s[i];i++)ui_text(F_BODY,s[i],x,y+i*19,align,INK); }
+float menu_shift(void){ float away=1-shown; return floorf(240*(closing?away*away:away*away*away)+.5f); }
 void menu_draw(void){
+    C2D_DrawRectangle(0,-10,0,320,10,C2D_Color32(60,20,50,0),C2D_Color32(60,20,50,0),C2D_Color32(60,20,50,90),C2D_Color32(60,20,50,90)); // shadow, seen while it slides
     ui_menu_back(); ui_text(F_TITLE,title(),160,29,A_CENTER,ON_PINK);
     float dx=slide*slide*slide_dir*40;
     if(page==PAGE_PAUSE)ui_text(F_BODY,"B or START: back to the game",160,223,A_CENTER,ROSE);
@@ -66,22 +69,26 @@ static int act(int id,void (*apply)(void)){ // returns 0 to stay, or 1 + the pla
     case LARGE: case SMALL: opt->small=id==SMALL; break; case DRINK: case BLACK: opt->black=id==BLACK; break; case INFO_OFF: case INFO_ON: opt->perf=id==INFO_ON; break;
     default: if(id>=TOPIC){ topic=id-TOPIC; leaf=0; go(PAGE_TOPIC,1); } return 0; }
     apply(); build(); return 0; }
+static int leave(int choice,int clip){ // slide out, then hand over the choice
+    audio_clip(clip); shown=1-sqrtf((1-shown)*(1-shown)*(1-shown)); closing=true; u64 last=svcGetSystemTick(); if(page==PAGE_ERROR||choice==MENU_EXIT)return choice;
+    while(aptMainLoop()&&shown>0){ u64 now=svcGetSystemTick(); shown-=(float)(now-last)/SYSCLOCK_ARM11*SLIDE; last=now; if(shown<0)shown=0; hidScanInput(); screen_draw(page==PAGE_FIRST?UI_WELCOME:UI_MENU,NULL,NULL,true); }
+    return choice; }
 int menu_run(int first,Options *o,void (*apply)(void)){
-    opt=o; keys=false; go(first,1); slide=0; u64 last=svcGetSystemTick(); hidScanInput(); // the press that opened the menu does nothing in it
+    closing=false; shown=first==PAGE_FIRST||first==PAGE_ERROR; if(!shown)audio_clip(CLIP_OK); opt=o; keys=false; go(first,1); slide=0; u64 last=svcGetSystemTick(); hidScanInput(); // the press that opened the menu does nothing in it
     while(aptMainLoop()){
-        u64 now=svcGetSystemTick(); slide-=(float)(now-last)/SYSCLOCK_ARM11*6; if(slide<0)slide=0; last=now;
-        hidScanInput(); u32 d=hidKeysDown(),h=hidKeysHeld(),u=hidKeysUp(); int id=0; static touchPosition t; build();
+        u64 now=svcGetSystemTick(); slide-=(float)(now-last)/SYSCLOCK_ARM11*6; if(slide<0)slide=0; shown+=(float)(now-last)/SYSCLOCK_ARM11*SLIDE; if(shown>1)shown=1; last=now;
+        hidScanInput(); u32 d=hidKeysDown(),h=hidKeysHeld(),u=hidKeysUp(); int id=0; if(shown<.5f)d=h=u=0; static touchPosition t; build();
         if(d&KEY_TOUCH){ hidTouchRead(&t); keys=false; touched=-1; for(int i=0;i<n;i++)if(!b[i].off&&hit(&b[i],t.px,t.py))touched=i; }
         else if(h&KEY_TOUCH){ hidTouchRead(&t); if(touched>=0&&!hit(&b[touched],t.px,t.py))touched=-1; }
         else if((u&KEY_TOUCH)&&touched>=0){ id=b[touched].id; focus=touched; touched=-1; }
         if(page==PAGE_ERROR&&(d&(KEY_START|KEY_A|KEY_B)))return MENU_EXIT;
-        if(d&KEY_START&&page!=PAGE_FIRST)return MENU_CONTINUE;
-        if(d&KEY_SELECT&&apply){ o->small=!o->small; apply(); }
+        if(d&KEY_START&&page!=PAGE_FIRST)return leave(MENU_CONTINUE,CLIP_BACK);
+        if(d&KEY_SELECT&&apply){ o->small=!o->small; apply(); audio_clip(CLIP_OK); }
         if(page==PAGE_TOPIC&&(d&(KEY_LEFT|KEY_L))&&leaf)id=PREV; else if(page==PAGE_TOPIC&&(d&(KEY_RIGHT|KEY_R))&&leaf<pages()-1)id=NEXT;
         else if(d&KEY_LEFT)steer(-1,0); else if(d&KEY_RIGHT)steer(1,0); else if(d&KEY_UP)steer(0,-1); else if(d&KEY_DOWN)steer(0,1);
-        if(d&KEY_A){ if(!keys&&page!=PAGE_TOPIC)keys=true; else if(!b[focus].off)id=b[focus].id; }
-        if(d&KEY_B){ if(page==PAGE_PAUSE)return MENU_CONTINUE; if(page!=PAGE_FIRST)id=BACK; }
-        if(id){ int r=act(id,apply); if(r)return r-1; }
+        if(d&KEY_A){ if(!keys&&page!=PAGE_TOPIC)keys=true; else if(!b[focus].off)id=b[focus].id; if(!id)audio_clip(CLIP_MOVE); }
+        if(d&KEY_B){ if(page==PAGE_PAUSE)return leave(MENU_CONTINUE,CLIP_BACK); if(page!=PAGE_FIRST)id=BACK; }
+        if(id){ int r=act(id,apply); if(r)return leave(r-1,CLIP_OK); audio_clip(id==BACK?CLIP_BACK:id==PREV||id==NEXT?CLIP_MOVE:CLIP_OK); }
         screen_draw(page==PAGE_FIRST||page==PAGE_ERROR?UI_WELCOME:UI_MENU,NULL,NULL,true); // before the first game there is no picture yet
     }
     return MENU_EXIT;

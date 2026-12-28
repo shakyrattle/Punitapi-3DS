@@ -47,7 +47,7 @@ void screen_draw(int ui,const char *msg,const Perf *p,bool wait) {
     if(ui==UI_WELCOME){ liquid_draw(x,y,1.5f); ui_text(F_TITLE,"Punitapi-chan",200,127,A_CENTER,COL(110,60,50)); ui_text(F_TITLE,"Punitapi-chan",200,125,A_CENTER,COL(255,255,255)); }
     else { if(!black){ liquid_draw(x,y,small?1:1.5f); frame(x,y,w,h); } C2D_DrawRectSolid(x,y,0,w,h,COL(0,0,0)); if(ui!=UI_ASLEEP)picture(x,y); if(art)corners(); }
     C2D_TargetClear(bot,COL(255,232,240)); C2D_SceneBegin(bot);
-    if(ui==UI_MENU||ui==UI_WELCOME)menu_draw(); else ui_toy(input_visual(),msg);
+    if(ui==UI_MENU||ui==UI_WELCOME){ float s=menu_shift(); if(s>0){ ui_toy(0,NULL); C2D_ViewTranslate(0,s); } menu_draw(); C2D_ViewReset(); } else ui_toy(input_visual(),msg);
     if(p){ char b[160]; snprintf(b,sizeof b,"%s 3DS  tick %.1f ms (max %.1f)\nGPU %.1f ms  drop %lu  aud %lu",p->is_new?"New":"Old",p->cpu_ms,p->cpu_max,p->gpu_ms,(unsigned long)p->dropped,(unsigned long)p->underruns); C2D_DrawRectSolid(0,40,0,206,34,COL(255,255,255)); dyn(b,4,42,.45f,COL(0,0,0)); }
     C3D_FrameEnd(0);
 }

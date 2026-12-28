@@ -65,4 +65,7 @@ fi
 # the corner clock: hidden while the home screen shows its own (Back switches that), right elsewhere, and 29 February exists
 c=$("$H" "$1" -l "$T/home" -mods t36361500 40 time goto0b 40 time t06000420 40 time t00186340 3 time t36686340 3 time goto0a 60 time 40:4 40 time 40:4 40 time 2>/dev/null | tr '\n' ' ')
 [ "$c" = "none 12/28 17:05 2/29 0:07 1/1 23:59 12/31 23:59 none 12/31 23:59 none " ] && echo "ok   corner clock" || { echo "FAIL corner clock: $c"; bad=1; }
+# the pause menu's sounds: move, OK, Back
+c=$("$H" "$1" clip0 clip1 clip2 2>/dev/null | tr '\n' ' ')
+[ "$c" = "1158 at 12000, 104e70e6 798 at 11025, 3d42a52c 2416 at 12000, f7884060 " ] && echo "ok   menu sounds" || { echo "FAIL menu sounds: $c"; bad=1; }
 exit $bad

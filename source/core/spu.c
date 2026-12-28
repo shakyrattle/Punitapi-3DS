@@ -33,6 +33,15 @@ static bool end_mark(int c,Voice *v,int tone){
     VR(c,0)=VR(c,2); VR(c,1)=(VR(c,1)&0x7fc0)|(VR(c,1)>>6&63); // compressed attack continues as PCM loop
     v->shift=0; v->remaining=0; return true;
 }
+static inline s32 predict(u16 header,int nibble,s32 *h0,s32 *h1){ // one ADPCM sample
+    const s8 *f=filt[header>>4&31]; s32 s=((s16)(nibble<<12)>>(header&15))+div64(*h0*f[0])+div64(*h1*f[1]);
+    if(s>32767)s=32767; if(s<-32768)s=-32768; *h1=*h0; return *h0=s; }
+size_t spu_clip(int clip,s16 *o,size_t max,int *rate){
+    static const u32 at[CLIP_COUNT]={0x2e5dbe,0x2e5a09,0x2e5b00}; // word offsets in the dump
+    if(!g_rom||clip<0||clip>=CLIP_COUNT)return 0; const u16 *w=g_rom+at[clip]; if(memcmp(w,"SPF2ALP",7))return 0;
+    *rate=w[8]; w+=20; size_t n=0; s32 h0=0,h1=0;
+    while(*w!=0xffff){ u16 h=*w++; int k=(h>>9&31)+1,i=0; for(;i<k&&n<max;i++){ s32 s=predict(h,w[i>>2]>>(i&3)*4&15,&h0,&h1)*2*TOY_VOLUME/127; o[n++]=s>32767?32767:s<-32768?-32768:s; } if(i<k)break; w+=(k+3)>>2; }
+    return n; }
 static bool fetch(int c,Voice *v){
     v->prev=v->cur;
     for(int tries=0;tries<2;tries++){
@@ -45,10 +54,7 @@ static bool fetch(int c,Voice *v){
         }
         u16 raw=bus_read(waddr(c));
         if(a36){
-            const s8 *f=filt[v->header>>4&31]; int n=raw>>v->shift&15;
-            s32 s=((s16)(n<<12)>>(v->header&15))+div64(v->h0*f[0])+div64(v->h1*f[1]);
-            if(s>32767)s=32767; if(s<-32768)s=-32768;
-            v->h1=v->h0; v->h0=s; v->cur=s; v->shift+=4; v->remaining--;
+            v->cur=predict(v->header,raw>>v->shift&15,&v->h0,&v->h1); v->shift+=4; v->remaining--;
             if(v->shift==16||!v->remaining){ v->shift=0; adv(c); }
         } else if(ad){ // IMA mode is not used by this title: report it rather than guess
             static bool once; if(!once){ once=true; gpl_log("spu: unsupported IMA ADPCM on ch%d",c); }
