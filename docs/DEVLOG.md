@@ -28,6 +28,8 @@ How the port came about, and the problems worth remembering. Addresses are the t
 * The Circle Pad first gave eight stirs per turn. The straw now has a left, middle and right like the toy's, with a speed limit.
 * The toy has one Select button that steps forward. `source/core/pad.c` finds the cursor and lets the original program make each move;
   `tools/navtest.c` tries every direction from every position and compares the result with the toy's own Select.
+* Pages only turn forward as well. To go back, the port tells the game it is one page before the target, but only on the tick that decides
+  the move: the real page is put back while it slides out, and both slides are mirrored. Before that, the wrong page flashed by.
 * The drink list (`02d872`) can only roll forward, but draws from its counter on every tick. To roll back, the port names the new
   drinks and counts down.
 

@@ -35,6 +35,7 @@ while read -r a; do build_host/navtest "$1" "$T/home" $a >"$T/n${a%% *}" 2>&1 & 
 21 2 3 1
 22 3 6 1
 23 2 4 7 4
+24 2 4 5 7 ~
 25 4 c 3 1
 26 1 2 3
 END

@@ -66,6 +66,7 @@ extern u16 *g_rom;             // GPL_ROM_WORDS words, little endian
 extern u16 g_lcd[LCD_W*LCD_H]; // RGBA5551, one word per pixel
 extern bool g_flash_dirty;     // set when the game erases/programs flash
 extern bool g_render;          // clear to skip drawing a frame
+extern bool g_hold;            // set by pad.c for a tick or two: keep the last picture, the game's variables are not fit to be seen
 extern u16 (*g_mic)(void);     // optional microphone source (0x8000 = silence)
 extern int g_trace;
 extern bool g_slow_cpu;        // use the plain reference interpreter

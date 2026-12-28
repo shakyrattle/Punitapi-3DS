@@ -77,7 +77,7 @@ $(B)/$(NAME).elf: $(OBJ)
 	$(CC) $(LDFLAGS) $^ -lcitro2d -lcitro3d -lctru -lm -o $@
 $(B)/$(NAME).smdh: icon.png
 	@mkdir -p $(B)
-	$(TOOLS)/smdhtool --create "Punitapi-chan" "Mazemaze Mix! Puni Tapi-chan, native runtime" "punitapi-3ds" $< $@
+	$(TOOLS)/smdhtool --create "Punitapi-chan" "Mazemaze Mix! Puni Tapi-chan, native runtime" "Shaky Rattle Team" $< $@
 $(B)/%.o: source/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@

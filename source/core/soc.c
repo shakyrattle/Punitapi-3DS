@@ -210,7 +210,7 @@ void gpl_run_frame(void){
         bool done=false;
         for(int i=0;i<EV_COUNT;i++) if(M.ev[i]<=M.now){
             switch(i){
-            case EV_VBLANK: if(++vb==2&&g_render){ u64 t0=g_clock?g_clock():0; video_render(); if(g_clock)g_t_video+=g_clock()-t0; } M.frame++; M.ev[i]+=GPL_CLOCK/VBL_HZ_NUM; M.ev[EV_VBLANK_END]=M.now+GPL_CLOCK/600;
+            case EV_VBLANK: if(++vb==2&&g_render&&!g_hold){ u64 t0=g_clock?g_clock():0; video_render(); if(g_clock)g_t_video+=g_clock()-t0; } M.frame++; M.ev[i]+=GPL_CLOCK/VBL_HZ_NUM; M.ev[EV_VBLANK_END]=M.now+GPL_CLOCK/600;
                 if(M.vien&1)M.vstat|=1; M.vstat|=0x800; done=vb==2; break;
             case EV_VBLANK_END: M.vstat&=~1; M.ev[i]=NEVER; break;
             case EV_TBA: case EV_TBB: case EV_TBC: { int t=i-EV_TBA; IO(0x78b0+t)|=0x8000; M.ev[i]+=tb_period(t,IO(0x78b0+t)); break; }

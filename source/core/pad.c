@@ -12,18 +12,18 @@
 #define REPEAT      5
 // Offsets in the scene's data. page 0 = the menu has one page (offset 0 is always the scene's state).
 enum { V_ALL, V_SHOP, V_PANTRY, V_DRINKS, V_CHARS, V_COUNT };
-typedef struct { u8 scene,state,cur,page,cols,per,valid; } Menu;
+typedef struct { u8 scene,state,cur,page,cols,per,valid,slide; } Menu; // slide: see page_back
 static const Menu menus[]={
     {0x0c,1,0x02,0,   3,6, V_ALL},     // drink colours
-    {0x13,1,0x03,0x04,4,12,V_SHOP},    // shop
-    {0x17,1,0x07,0x05,4,12,V_PANTRY},  // ingredients for the blender
+    {0x13,1,0x03,0x04,4,12,V_SHOP,0x2b},    // shop
+    {0x17,1,0x07,0x05,4,12,V_PANTRY,0x0a},  // ingredients for the blender
     {0x1a,1,0x01,0,   3,6, V_ALL},     // games
     {0x21,1,0x01,0,   2,3, V_ALL},     // library folders
     {0x22,1,0x01,0,   3,6, V_ALL},     // drink ranks
-    {0x23,1,0x07,0x04,2,4, V_DRINKS},  // drinks
+    {0x23,1,0x07,0x04,2,4, V_DRINKS,0x09},  // drinks
     {0x24,1,0x04,0,   6,6, V_ALL},     // character groups
-    {0x24,2,0x05,0x07,2,4, V_CHARS},   // characters
-    {0x25,1,0x03,0x01,4,12,V_COUNT},   // ingredient library
+    {0x24,2,0x05,0x07,2,4, V_CHARS,0x0b},   // characters
+    {0x25,1,0x03,0x01,4,12,V_COUNT,0x09},   // ingredient library
 };
 typedef struct { u32 cur,page; int setcur,setpage; } Hop; // -1000 = leave alone
 #define KEEP (-1000)
@@ -43,6 +43,20 @@ static void roll_back(u32 d,int to){ roll=find_roll(); if(!roll)return; roll_nam
 static void roll_tick(void){
     if(!roll_left)return; u32 o=M.ram[0x1180]; if(M.ram[o+5]!=0x0d||M.ram[roll]!=roll_to){ roll_left=0; return; }
     roll_left-=ROLL_STEP; M.ram[roll+1]=roll_left; }
+// Menus with pages only turn forward too. To go back, the game is told it is one page before the target when Select is pressed. Left at
+// that, it would show the wrong page sliding out, or none at all before the first. So the real page is put back while it slides out, the
+// number is handed over on the tick the game counts it up, and both slides are mirrored.
+enum { S_COUNT, S_STEPS, S_FROM, S_FROM_ALPHA, S_TO }; // a slide's variables; it runs twice, out to the side and in from the other
+static struct { u32 page,slide,state; u16 old,to,idle; u8 on,out,scene; } back;
+static void page_back(const Menu *m,u32 d,int to){ back.page=d+m->page; back.slide=d+m->slide; back.state=d; back.old=M.ram[d+m->page]; back.to=to; back.idle=M.ram[d]; back.on=1; back.out=1; back.scene=m->scene; }
+static void back_tick(void){
+    g_hold=false; if(!back.on)return; u16 *r=M.ram,*s=r+back.slide; if(r[r[0x1180]+5]!=back.scene){ back.on=0; return; }
+    if(r[back.state]==back.idle){ g_hold=back.on==1?step<=3:nhop>0; if(back.on>1||step>3)back.on=0; return; } // over (hide the cursor's stop on the first place), or ignored
+    if(back.on==1){ back.on=2; r[back.page]=back.old; g_hold=true; } // pictures are a tick behind
+    if(back.out){ if(!s[S_FROM]&&s[S_TO]&&back.on==2){ s[S_TO]=-s[S_TO]; back.on=3; }
+        if(back.on==3&&s[S_COUNT]==s[S_STEPS]){ r[back.page]=back.to-1; back.out=0; } }
+    else if(back.on==3&&!s[S_TO]&&s[S_FROM]){ s[S_FROM]=-s[S_FROM]; back.on=4; } }
+bool g_hold;
 static u32 obj(void){ u32 o=M.ram[0x1180]|(u32)M.ram[0x1181]<<16; return o&&o+0x28<=GPL_RAM_WORDS?o:0; }
 static u32 data(u32 o){ u32 d=M.ram[o+2]|(u32)M.ram[o+3]<<16; return d&&d+0x30<=GPL_RAM_WORDS?d:0; }
 static u32 far_ptr(u32 a){ return M.ram[a]|(u32)M.ram[a+1]<<16; }
@@ -64,7 +78,7 @@ static bool valid(const Menu *m,u32 d,int page,int i){ // lists have no gaps, an
 }
 static void hop(u32 cur,int setcur,u32 page,int setpage){ hops[nhop++]=(Hop){cur,page,setcur,setpage}; }
 static void go(const Menu *m,u32 d,int page,int i){
-    if(m->page&&page!=(s16)M.ram[d+m->page]) hop(d+m->cur,m->valid==V_COUNT?M.ram[d+4]-1:m->valid==V_PANTRY?M.ram[d+9]-1:m->per-1,d+m->page,page-1); // turn the page first
+    if(m->page&&page!=(s16)M.ram[d+m->page]) { if(page<(s16)M.ram[d+m->page])page_back(m,d,page); hop(d+m->cur,m->valid==V_COUNT?M.ram[d+4]-1:m->valid==V_PANTRY?M.ram[d+9]-1:m->per-1,d+m->page,page-1); } // turn the page first
     if(!nhop||i) hop(d+m->cur,i-1,0,KEEP);
 }
 static void menu_move(const Menu *m,u32 d,u32 dir){
@@ -139,5 +153,5 @@ u32 pad_tick(const Pad *p){
     if(!g_mods){ // the toy: Select on the D-pad, straw on the stick
         if(p->dpad&(DIR_LEFT|DIR_RIGHT))b|=SELECT; if(p->dpad&(DIR_UP|DIR_DOWN))b|=STRAW; if(!want)want=p->stick&DIR_LEFT?-1:p->stick&DIR_RIGHT?1:0; }
     else { u32 now=p->dpad|p->stick; b|=dirs(M.cpu.halted?0:now,p->dpad); if(!want&&straw_scene(sc))want=now&DIR_LEFT?-1:now&DIR_RIGHT?1:0; }
-    roll_tick(); return b|swing(want);
+    roll_tick(); back_tick(); return b|swing(want);
 }
